@@ -10,6 +10,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { MatchComments } from "@/components/match-comments";
 import {
   ATTENDANCE_LABEL,
   getAttendances,
@@ -22,15 +23,26 @@ import {
   canVote,
   formatMatchDate,
   getMatch,
+  incrementScore,
+  isStarted,
   STATUS_LABEL,
   type Match,
 } from "@/lib/matches";
+import { useTeam } from "@/lib/team-context";
 
 export default function MatchDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const { session } = useAuth();
   const myId = session?.user.id;
+  const { team } = useTeam();
+
+  // 버튼 노출용. 실제 판정은 RLS(matches_write_staff)와 트리거(0059)가 한다.
+  const isStaff =
+    team?.role === "manager" ||
+    team?.title === "president" ||
+    team?.title === "head_coach" ||
+    team?.title === "coach";
 
   const [match, setMatch] = useState<Match | null>(null);
   const [rows, setRows] = useState<AttendanceRow[]>([]);
@@ -73,6 +85,21 @@ export default function MatchDetailScreen() {
       // 마감 등으로 RLS/정책이 거부했을 때 화면이 거짓말하지 않게.
       setRows(await getAttendances(id));
     } catch (e) {
+      setError(e instanceof Error ? e.message : "저장하지 못했습니다.");
+    } finally {
+      setVoting(false);
+    }
+  }
+
+  async function bumpScore(side: "our" | "opponent", delta: number) {
+    if (!match || voting) return;
+    setVoting(true);
+    setError(null);
+    try {
+      await incrementScore(match, side, delta);
+      setMatch(await getMatch(match.id));
+    } catch (e) {
+      // 경기 시작 전이면 0059 트리거가 거부한다. 화면 검사와 별개로 DB 가 막는다.
       setError(e instanceof Error ? e.message : "저장하지 못했습니다.");
     } finally {
       setVoting(false);
@@ -150,6 +177,28 @@ export default function MatchDetailScreen() {
           )}
         </View>
 
+        {/* 점수 — 스태프가 경기 시작 후 입력 */}
+        {isStaff && isStarted(match) && (
+          <View className="bg-white rounded-2xl border border-suaza-border p-4">
+            <Text className="text-[15px] font-bold text-suaza-ink mb-3">점수</Text>
+            <View className="flex-row items-center justify-between">
+              <ScoreStepper
+                label="우리"
+                value={match.our_score ?? 0}
+                disabled={voting}
+                onChange={(d) => bumpScore("our", d)}
+              />
+              <Text className="text-[20px] font-bold text-suaza-ink-faint px-2">:</Text>
+              <ScoreStepper
+                label={match.opponent}
+                value={match.opponent_score ?? 0}
+                disabled={voting}
+                onChange={(d) => bumpScore("opponent", d)}
+              />
+            </View>
+          </View>
+        )}
+
         {/* 출석 투표 — 앱에서 직접 쓰기(RLS) */}
         <View className="bg-white rounded-2xl border border-suaza-border p-4 gap-3">
           <Text className="text-[15px] font-bold text-suaza-ink">출석 투표</Text>
@@ -224,6 +273,9 @@ export default function MatchDetailScreen() {
           <NameGroup title="참석" rows={attending} myId={myId} />
           <NameGroup title="불참" rows={absent} myId={myId} />
         </View>
+        {/* 경기 댓글 */}
+        {id && <MatchComments matchId={id} />}
+
       </ScrollView>
     </SafeAreaView>
   );
@@ -319,6 +371,53 @@ function NameGroup({
           })}
         </View>
       )}
+    </View>
+  );
+}
+
+function ScoreStepper({
+  label,
+  value,
+  disabled,
+  onChange,
+}: {
+  label: string;
+  value: number;
+  disabled: boolean;
+  onChange: (delta: number) => void;
+}) {
+  return (
+    <View className="flex-1 items-center gap-2">
+      <Text className="text-[13px] text-suaza-ink-muted" numberOfLines={1}>
+        {label}
+      </Text>
+      <View className="flex-row items-center gap-3">
+        <Pressable
+          onPress={() => onChange(-1)}
+          disabled={disabled}
+          hitSlop={6}
+          className={
+            "w-9 h-9 rounded-lg items-center justify-center border border-suaza-border " +
+            (disabled ? "bg-suaza-bg opacity-50" : "bg-white")
+          }
+        >
+          <Text className="text-[18px] leading-[18px] text-suaza-ink">−</Text>
+        </Pressable>
+        <Text className="text-[24px] font-bold text-suaza-ink w-8 text-center">
+          {value}
+        </Text>
+        <Pressable
+          onPress={() => onChange(1)}
+          disabled={disabled}
+          hitSlop={6}
+          className={
+            "w-9 h-9 rounded-lg items-center justify-center border border-suaza-border " +
+            (disabled ? "bg-suaza-bg opacity-50" : "bg-white")
+          }
+        >
+          <Text className="text-[18px] leading-[18px] text-suaza-ink">+</Text>
+        </Pressable>
+      </View>
     </View>
   );
 }

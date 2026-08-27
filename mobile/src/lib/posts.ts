@@ -7,6 +7,7 @@ export type Post = {
   category: string;
   is_notice: boolean;
   created_at: string;
+  author_id: string;
   author: { name: string; avatar_url: string | null } | null;
 };
 
@@ -52,7 +53,7 @@ export function canHomeExpose(
 }
 
 const COLUMNS =
-  "id, title, content, category, is_notice, created_at, author:profiles!posts_author_id_fkey(name, avatar_url)";
+  "id, title, content, category, is_notice, created_at, author_id, author:profiles!posts_author_id_fkey(name, avatar_url)";
 
 function normalize(rows: unknown): Post[] {
   return ((rows ?? []) as unknown as (Omit<Post, "author"> & {
@@ -150,4 +151,51 @@ export async function createPost(input: {
 
   if (error) throw error;
   return (data as { id: string }).id;
+}
+
+/**
+ * 글 수정.
+ * RLS 가 판정한다 — 본인 글은 posts_update_self_or_president,
+ * 타인 글은 회장(is_president)만. 카테고리·홈노출은 0057 이 검사한다.
+ */
+export async function updatePost(
+  id: string,
+  fields: { title: string; content: string; category: string; isNotice: boolean },
+): Promise<void> {
+  const title = fields.title.trim();
+  const content = fields.content.trim();
+  if (!title) throw new Error("제목을 입력해 주세요.");
+  if (!content) throw new Error("내용을 입력해 주세요.");
+
+  const { error } = await supabase
+    .from("posts")
+    .update({
+      title,
+      content,
+      category: fields.category,
+      is_notice: fields.isNotice,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", id);
+  if (error) throw error;
+}
+
+/** 글 삭제. 본인 글 또는 회장만 — RLS(posts_delete_self_or_president)가 판정한다. */
+export async function deletePost(id: string): Promise<void> {
+  const { error } = await supabase.from("posts").delete().eq("id", id);
+  if (error) throw error;
+}
+
+/**
+ * 이 글을 수정·삭제할 수 있는지 (화면 표시용).
+ * 웹 0030 과 같은 기준 — 본인이거나 회장.
+ * 실제 판정은 RLS 가 한다. 버튼을 숨기는 것으로 권한을 대신하지 않는다.
+ */
+export function canModifyPost(
+  post: { author_id?: string | null },
+  myId: string | undefined,
+  myTitle: string | null | undefined,
+): boolean {
+  if (!myId) return false;
+  return post.author_id === myId || myTitle === "president";
 }

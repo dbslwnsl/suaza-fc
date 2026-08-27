@@ -181,3 +181,33 @@ export async function createMatch(input: {
   if (error) throw error;
   return (data as { id: string }).id;
 }
+
+/**
+ * 경기 시작 여부. 웹 helpers.ts 의 isMatchStarted 와 같은 기준.
+ * 점수 입력이 열리는 조건이기도 하다.
+ */
+export function isStarted(m: Match): boolean {
+  if (m.status === "in_progress" || m.status === "done") return true;
+  return m.status === "scheduled" && new Date(m.match_date) <= new Date();
+}
+
+/**
+ * 점수 증감. 스태프만 가능하며 판정은 RLS(matches_write_staff)가 한다.
+ * 경기 시작 전에는 DB 트리거(0059)가 거부한다 — 화면 검사와 별개로 강제된다.
+ * 0 미만으로는 내려가지 않는다. 웹 incrementMatchScore 와 같다.
+ */
+export async function incrementScore(
+  match: Match,
+  side: "our" | "opponent",
+  delta: number,
+): Promise<void> {
+  const col = side === "our" ? "our_score" : "opponent_score";
+  const cur = side === "our" ? (match.our_score ?? 0) : (match.opponent_score ?? 0);
+  const next = Math.max(0, cur + delta);
+
+  const { error } = await supabase
+    .from("matches")
+    .update({ [col]: next })
+    .eq("id", match.id);
+  if (error) throw error;
+}
