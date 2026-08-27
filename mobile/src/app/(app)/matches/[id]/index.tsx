@@ -183,6 +183,15 @@ export default function MatchDetailScreen() {
           )}
         </View>
 
+        {/* 기록 */}
+        <Pressable
+          onPress={() => router.push(("/matches/" + id + "/records") as never)}
+          className="bg-white rounded-2xl border border-suaza-border p-4 flex-row items-center justify-between"
+        >
+          <Text className="text-[15px] font-bold text-suaza-ink">기록</Text>
+          <Text className="text-[20px] leading-[20px] text-suaza-ink-faint">›</Text>
+        </Pressable>
+
         {/* 포메이션 */}
         <Pressable
           onPress={() => router.push(("/matches/" + id + "/formation") as never)}

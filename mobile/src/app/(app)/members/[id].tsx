@@ -129,12 +129,12 @@ export default function MemberDetailScreen() {
           <View className="gap-2">
             <Text className="text-[15px] font-bold text-suaza-ink px-1">기록</Text>
             <Card>
-              <View className="flex-row">
+              {/* 항목은 팀별 stat_definitions 가 정한다. 고정 필드로 짜지 않는다. */}
+              <View className="flex-row flex-wrap">
                 <Stat label="출전" value={totals.matches} />
-                <Stat label="골" value={totals.goals} />
-                <Stat label="도움" value={totals.assists} />
-                <Stat label="경고" value={totals.yellow} />
-                <Stat label="퇴장" value={totals.red} />
+                {totals.defs.map((d) => (
+                  <Stat key={d.key} label={d.label} value={totals.byKey[d.key] ?? 0} />
+                ))}
               </View>
             </Card>
           </View>
@@ -145,10 +145,13 @@ export default function MemberDetailScreen() {
 }
 
 function Stat({ label, value }: { label: string; value: number }) {
+  // 항목 수가 팀마다 다르므로 고정 너비(1/4)로 감싸 여러 줄이 되어도 정렬을 유지한다.
   return (
-    <View className="flex-1 items-center">
+    <View className="w-1/4 items-center py-2">
       <Text className="text-[20px] font-bold text-suaza-ink">{value}</Text>
-      <Text className="text-[12px] text-suaza-ink-muted mt-0.5">{label}</Text>
+      <Text className="text-[12px] text-suaza-ink-muted mt-0.5" numberOfLines={1}>
+        {label}
+      </Text>
     </View>
   );
 }
