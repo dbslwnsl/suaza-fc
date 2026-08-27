@@ -112,6 +112,17 @@ async function sendWeb(
         // 410 Gone / 404 Not Found = 구독 만료 → 정리
         if (statusCode === 404 || statusCode === 410) {
           staleIds.push(row.id);
+        } else if (statusCode === 403) {
+          // VAPID 키 불일치. 그 구독이 만들어질 당시의 공개키와 지금 서명에 쓰는
+          // 키가 다르다는 뜻이다(키를 재발급했거나 환경변수가 뒤바뀐 경우).
+          //
+          // 자동 삭제하지 않는다. 환경변수를 잘못 넣은 상태로 한 번 발송하면
+          // 모든 구독이 403 이 되어 구독 테이블이 통째로 지워진다.
+          // 사용자가 알림을 다시 켜면 새 키로 재구독되어 자연히 해소된다.
+          console.error(
+            "[push] VAPID 키 불일치로 거부됨(403). 이 구독은 현재 키로는 발송 불가 —",
+            row.endpoint.slice(0, 60),
+          );
         } else {
           console.error("[push] 발송 실패", row.endpoint, statusCode ?? err);
         }
