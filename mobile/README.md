@@ -112,6 +112,30 @@ npm run build:dev  # 안드로이드 개발 빌드 (APK)
 > `eas init` 은 Expo 서버에 프로젝트를 만들고 `app.json` 을 수정한다.
 > 커밋 전에 `extra.eas.projectId` 가 들어갔는지 확인할 것.
 
+### 로컬 빌드 (클라우드가 느릴 때)
+
+```bash
+npm run android:local           # prebuild + Gradle + 기기에 설치
+npm run android:local -- --check   # 환경만 확인
+```
+
+첫 빌드 후에는 Gradle 캐시 덕에 클라우드보다 훨씬 빠르다.
+
+필요한 것:
+- Android Studio (SDK + 번들 JDK)
+- `ANDROID_HOME` 환경변수
+- USB 디버깅을 켠 실기기 또는 에뮬레이터
+
+`scripts/run-android.mjs` 가 Android Studio 번들 JDK(JBR)를 찾아 그 프로세스에서만
+`JAVA_HOME` 으로 쓴다. 시스템 `JAVA_HOME` 은 건드리지 않는다 — 다른 프로젝트가
+쓰는 JDK 를 바꾸면 안 되기 때문이다. RN 0.86 / AGP 8.x 는 JDK 17 이상을 요구한다.
+
+> `eas build --local` 은 Windows 에서 동작하지 않는다(리눅스/macOS 전용).
+> Windows 의 로컬 빌드 경로는 `expo run:android` 다.
+
+**대부분의 경우 재빌드가 필요 없다.** JS/TSX 수정은 Metro 가 즉시 반영한다.
+네이티브 패키지를 추가했거나 app.json 의 플러그인·권한을 바꿨을 때만 다시 빌드한다.
+
 ### 네이티브 폴더를 커밋하지 않는 이유 (CNG)
 
 `android/` `ios/` 는 `.gitignore` 에 있고 `npx expo prebuild` 로 생성한다.
