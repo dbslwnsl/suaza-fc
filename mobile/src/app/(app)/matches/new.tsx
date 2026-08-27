@@ -13,6 +13,7 @@ import {
 } from "react-native";
 
 import { Card, ErrorBanner, Header, Screen } from "@/components/screen";
+import { notifyNewMatch } from "@/lib/api";
 import { createMatch, DEFAULT_MATCH_DURATION_HOURS } from "@/lib/matches";
 import { useTeam } from "@/lib/team-context";
 
@@ -105,6 +106,13 @@ export default function NewMatchScreen() {
         teamAName: teamA,
         teamBName: teamB,
       });
+      // 알림은 service_role 이 필요해 서버가 보낸다. 실패해도 경기는 이미 저장됐으므로
+      // 등록 흐름을 막지 않는다 — 서버가 스태프 여부를 다시 확인하고 중복도 걸러낸다.
+      const notified = await notifyNewMatch(id);
+      if (!notified.ok) {
+        console.log("[match] 알림 발송 실패:", notified.error);
+      }
+
       router.replace(("/matches/" + id) as never);
     } catch (e) {
       // 스태프가 아니면 RLS(matches_write_staff)가 거부한다.
@@ -297,7 +305,7 @@ export default function NewMatchScreen() {
           </Card>
 
           <Text className="text-[12px] text-suaza-ink-faint text-center">
-            앱에서 만든 경기는 아직 푸시 알림이 나가지 않습니다.
+            등록하면 팀 전원에게 알림이 갑니다.
           </Text>
 
           <View className="h-8" />

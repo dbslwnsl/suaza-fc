@@ -310,6 +310,19 @@ export default function SettingsScreen() {
             />
           </View>
 
+          {/* 팀 */}
+          <View className="gap-2">
+            <Text className="text-[13px] text-suaza-ink-muted px-1">팀</Text>
+            <Card onPress={() => router.push("/join-team" as never)}>
+              <View className="flex-row items-center justify-between">
+                <Text className="text-[15px] text-suaza-ink">팀 추가 가입</Text>
+                <Text className="text-[20px] leading-[20px] text-suaza-ink-faint">
+                  ›
+                </Text>
+              </View>
+            </Card>
+          </View>
+
           {/* 알림 */}
           <View className="gap-2">
             <Text className="text-[13px] text-suaza-ink-muted px-1">알림</Text>

@@ -96,6 +96,21 @@ export default function HomeScreen() {
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
         }
       >
+        {/* 소속 팀이 없을 때 */}
+        {!team && (
+          <Card onPress={() => router.push("/join-team" as never)}>
+            <Text className="text-[15px] font-bold text-suaza-ink">
+              소속된 팀이 없습니다
+            </Text>
+            <Text className="text-[13px] text-suaza-ink-muted mt-1">
+              팀에 가입 신청하면 회장 승인 후 이용할 수 있습니다.
+            </Text>
+            <Text className="text-[13px] font-bold text-[#2563EB] mt-2">
+              팀 찾아보기 ›
+            </Text>
+          </Card>
+        )}
+
         {/* 내 프로필 요약 */}
         {profile && (
           <Card>
