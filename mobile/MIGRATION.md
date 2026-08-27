@@ -1,0 +1,85 @@
+# 웹 → 앱 전환 설계
+
+웹의 Server Action 90개(15개 파일)를 앱에서 어떻게 대체할지 분류한 결과다.
+화면을 만들 때마다 이 표를 보고 어느 갈래인지 먼저 정한다.
+
+## 왜 이 분류가 먼저인가
+
+Server Action 은 두 가지를 동시에 하고 있었다.
+
+1. `service_role` 이 필요한 작업 수행
+2. **그 액션에서만 강제되던 업무 규칙 검사**
+
+앱은 Supabase 를 직접 호출하므로 2번이 통째로 사라진다. 클라이언트 검사는
+표시용일 뿐 강제력이 없다. 실제로 출석 투표 마감이 이 상태였다(→ `0056`).
+
+그래서 액션을 옮길 때마다 묻는다. **이 액션이 막고 있던 규칙이 DB 에도 있는가?**
+
+## 세 갈래
+
+### A. 앱에서 직접 호출 (RLS 로 충분)
+
+대부분이 여기 해당한다. `0053_team_write_policies.sql` 이 스태프 쓰기를 RLS 로
+강제하고 있어서, 권한 판정을 DB 가 한다.
+
+RLS 가 커버하는 테이블: `matches`, `match_attendances`, `match_participations`,
+`match_mercenaries`, `stat_definitions`, `formations`, `posts`, `post_comments`,
+`match_comments`, `photos`, `profiles`
+
+구현: `supabase.from(...)` 직접 호출. 권한 없으면 DB 가 거부한다.
+**화면에서 버튼을 숨기는 것으로 권한을 대신하지 않는다.**
+
+### B. DB 규칙을 추가해야 함
+
+액션에만 있던 업무 규칙. 앱을 붙이는 순간 우회 가능해진다.
+
+| 규칙 | 위치 | 상태 |
+| --- | --- | --- |
+| 출석 투표 마감 | `memberVoteAllowed` | `0056` 작성, **미적용** |
+| 종료·취소된 경기 수정 차단 | `actions.ts:378,428` | 미처리 |
+| 경기 시작 전 점수 변경 차단 | `actions.ts:507` | 미처리 |
+
+미처리 항목은 웹에서는 안전하다(액션을 거치므로). 앱에서 해당 기능을 만들 때
+DB 규칙을 함께 올린다.
+
+### C. 서버가 필요함 (`service_role`)
+
+앱에 넣을 수 없다. 앱 바이너리는 누구나 뜯어본다.
+Route Handler 나 Edge Function 으로 노출하고 앱이 호출한다.
+
+| 액션 | 이유 |
+| --- | --- |
+| `sendPushToAll` / `sendPushToUsers` / `sendPushToPresident` | 남의 구독 조회 + 발송 |
+| `recordForAll` / `recordForUsers` | 남의 알림함에 기록 |
+| `notifyTeamCreateRequest` / `notifyTeamJoinRequest` | 위 두 개를 부름 |
+| `approveJoinRequest` / `rejectJoinRequest` | 가입 승인 |
+| `approveTeam` / `rejectTeam` / `deleteTeam` / `removeTeamMember` | 플랫폼 운영 |
+| `setMemberStatus` / `softDeleteMember` | `auth.admin` 호출 |
+| `devSetMyRoleTitle` | 개발 도구. 앱에는 넣지 않는다 |
+
+약 14개다. 처음에 90개를 전부 API 로 빼야 한다고 봤지만, 실제로 서버가
+필요한 것은 이 정도다.
+
+## 앱에 없어도 되는 것
+
+- `revalidatePath` (143회) — Next 캐시 무효화. 앱은 화면 단위로 다시 읽는다
+- `redirect` (164회) — 네비게이션 스택으로 대체
+
+## 화면 진행
+
+| 화면 | 갈래 | 상태 |
+| --- | --- | --- |
+| 로그인 | A | 완료 |
+| 경기 목록 | A | 완료 |
+| 경기 상세 · 출석 투표 | A + B(0056) | 완료 |
+| 포메이션 드래그 | A | 완료 |
+| 홈 | A | 완료 |
+| 회원 명단 · 프로필 | A | 완료 |
+| 게시판 목록 · 글 보기 | A | 완료 |
+| 새소식(알림함) | A | 완료 |
+| 갤러리 | A | |
+| 설정 | A | |
+| 글쓰기 · 댓글 | A | |
+| 경기 생성 (스태프) | A + B | |
+| 회원가입 · 비밀번호 재설정 | A | |
+| 푸시 등록 | C | 코드 완료, FCM 자격증명 대기 |
