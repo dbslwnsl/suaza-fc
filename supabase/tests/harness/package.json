@@ -1,0 +1,16 @@
+{
+  "name": "suaza-migration-harness",
+  "private": true,
+  "type": "module",
+  "description": "Docker 없이 실제 Postgres 로 마이그레이션·RLS 를 검증한다",
+  "scripts": {
+    "boot": "node boot.mjs",
+    "migrate": "node migrate.mjs",
+    "verify": "node verify.mjs",
+    "verify:before": "node verify-before.mjs"
+  },
+  "dependencies": {
+    "embedded-postgres": "^18.4.0-beta.17",
+    "pg": "^8.13.0"
+  }
+}

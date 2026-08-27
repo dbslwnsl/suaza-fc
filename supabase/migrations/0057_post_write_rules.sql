@@ -5,10 +5,16 @@
 -- 검사한다. 카테고리 권한과 홈 노출(is_notice) 권한은 웹 Server Action
 -- (canUseCategory / canHomeExpose)에서만 검사했다.
 --
--- 앱은 Supabase 를 직접 호출하므로 이대로면 일반 회원이 자기 글을
---   - '공지(notice)' 카테고리로 쓰거나
---   - is_notice = true 로 올려 팀 전원의 홈에 띄울 수
--- 있다. 웹 UI 로는 도달할 수 없었지만 API 는 열려 있었다.
+-- 실제 Postgres 에 마이그레이션 전체를 적용하고 authenticated 로 재현한 결과:
+--
+--   [뚫림] '공지(notice)' 카테고리로 글쓰기 — 아무 검사도 없었다
+--   [뚫림] 다른 팀에 글쓰기               — posts_insert_self 가 팀을 안 본다
+--   [막힘] is_notice = true               — enforce_post_notice 트리거(0003,
+--                                           0022 에서 갱신)가 이미 막고 있었다
+--
+-- 즉 is_notice 자체는 원래 안전했다. 다만 그 트리거는 profiles.role 을 본다.
+-- 멀티팀에서는 A 팀 매니저가 B 팀 글에서도 매니저로 판정된다.
+-- 아래 정책은 team_members 기준이라 그 부분을 팀 스코프로 좁힌다.
 --
 -- 규칙 출처: src/lib/board/helpers.ts
 --   canUseCategory : STAFF_ONLY_CATEGORIES(=notice) 는 title <> 'player' 만
