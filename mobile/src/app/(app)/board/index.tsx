@@ -1,6 +1,6 @@
 import { useRouter } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
-import { FlatList, RefreshControl, Text, View } from "react-native";
+import { FlatList, Pressable, RefreshControl, Text, View } from "react-native";
 
 import { Card, Empty, ErrorBanner, Header, Loading, Screen } from "@/components/screen";
 import { CATEGORY_LABEL, formatRelative, getPosts, type Post } from "@/lib/posts";
@@ -50,7 +50,19 @@ export default function BoardScreen() {
 
   return (
     <Screen>
-      <Header title="게시판" subtitle={team?.name} />
+      <Header
+        title="게시판"
+        subtitle={team?.name}
+        right={
+          <Pressable
+            onPress={() => router.push("/board/new" as never)}
+            hitSlop={8}
+            className="px-3 py-1.5 rounded-lg bg-suaza-button"
+          >
+            <Text className="text-[13px] font-bold text-white">글쓰기</Text>
+          </Pressable>
+        }
+      />
       <ErrorBanner message={error} />
 
       <FlatList

@@ -34,6 +34,25 @@ export const FOOT_LABEL: Record<string, string> = {
   both: "양발",
 };
 
+/** 웹 src/lib/members/positions.ts 와 같다. */
+export const POSITIONS = ["GK", "DF", "MF", "FW"] as const;
+
+export const POSITION_LABEL: Record<string, string> = {
+  GK: "골키퍼",
+  DF: "수비수",
+  MF: "미드필더",
+  FW: "공격수",
+};
+
+export const POSITION_COLOR: Record<string, string> = {
+  GK: "#FCC733",
+  DF: "#338CF2",
+  MF: "#33BD73",
+  FW: "#EF3E3E",
+};
+
+export const PREFERRED_FEET = ["left", "right", "both"] as const;
+
 export async function getMyProfile(): Promise<Profile | null> {
   const { data: auth } = await supabase.auth.getUser();
   if (!auth.user) return null;
@@ -79,4 +98,46 @@ export async function getTeamMembers(teamId: string): Promise<Profile[]> {
     .filter((p): p is Profile & { deleted_at: string | null } => p != null)
     .filter((p) => p.deleted_at == null)
     .sort((a, b) => a.name.localeCompare(b.name, "ko"));
+}
+
+/**
+ * 내 프로필 수정.
+ *
+ * 권한 컬럼(role, title, is_platform_admin)은 여기서 다루지 않는다.
+ * DB 트리거가 막는다 — enforce_profile_role_change(role),
+ * enforce_profile_privilege_change(title, is_platform_admin, 0058).
+ * 화면에서 빼는 것으로 대신하지 않는다.
+ *
+ * positions 는 제출 순서가 [주포지션, 부포지션] 이다. 순서를 보존하고
+ * 중복을 제거해 최대 2개까지만 저장한다 — 웹 updateProfile 과 같은 규칙.
+ */
+export async function updateMyProfile(fields: {
+  nickname: string | null;
+  jersey_number: number | null;
+  positions: string[];
+  preferred_foot: string | null;
+  is_injured: boolean;
+  on_leave: boolean;
+}): Promise<void> {
+  const { data: auth } = await supabase.auth.getUser();
+  if (!auth.user) throw new Error("로그인이 필요합니다.");
+
+  const valid = new Set<string>(POSITIONS);
+  const positions = Array.from(new Set(fields.positions))
+    .filter((p) => valid.has(p))
+    .slice(0, 2);
+
+  const { error } = await supabase
+    .from("profiles")
+    .update({
+      nickname: fields.nickname?.trim() || null,
+      jersey_number: fields.jersey_number,
+      positions,
+      preferred_foot: fields.preferred_foot,
+      is_injured: fields.is_injured,
+      on_leave: fields.on_leave,
+    })
+    .eq("id", auth.user.id);
+
+  if (error) throw error;
 }

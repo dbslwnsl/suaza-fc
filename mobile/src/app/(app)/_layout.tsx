@@ -67,6 +67,8 @@ export default function AppLayout() {
             tabBarIcon: ({ color }) => <Icon glyph="🔔" color={color} />,
           }}
         />
+        {/* 탭 바에는 띄우지 않는다. 홈 헤더에서 진입한다. */}
+        <Tabs.Screen name="settings" options={{ href: null }} />
       </Tabs>
     </TeamProvider>
   );

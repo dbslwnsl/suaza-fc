@@ -2,7 +2,6 @@ import { useRouter } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
 
-import { supabase } from "@/lib/supabase";
 
 import { Card, Empty, ErrorBanner, Header, Loading, Screen } from "@/components/screen";
 import {
@@ -81,11 +80,11 @@ export default function HomeScreen() {
         subtitle={team?.name}
         right={
           <Pressable
-            onPress={() => supabase.auth.signOut()}
+            onPress={() => router.push("/settings" as never)}
             hitSlop={8}
             className="px-3 py-1.5 rounded-lg border border-suaza-border"
           >
-            <Text className="text-[13px] text-suaza-ink-muted">로그아웃</Text>
+            <Text className="text-[13px] text-suaza-ink-muted">설정</Text>
           </Pressable>
         }
       />

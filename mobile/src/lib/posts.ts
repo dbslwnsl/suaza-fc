@@ -10,13 +10,46 @@ export type Post = {
   author: { name: string; avatar_url: string | null } | null;
 };
 
-/** 웹 src/lib/board/helpers.ts 의 카테고리 라벨과 같다. */
+/** 웹 src/lib/board/helpers.ts 의 POST_CATEGORIES / CATEGORY_LABEL 과 같다. */
+export const POST_CATEGORIES = ["notice", "free", "tactics", "qna"] as const;
+export type PostCategory = (typeof POST_CATEGORIES)[number];
+
+export const DEFAULT_CATEGORY: PostCategory = "free";
+
 export const CATEGORY_LABEL: Record<string, string> = {
-  free: "자유",
   notice: "공지",
-  question: "질문",
-  suggestion: "건의",
+  free: "자유",
+  tactics: "훈련",
+  qna: "질문",
 };
+
+/** 직책자만 쓸 수 있는 카테고리. 웹 STAFF_ONLY_CATEGORIES 와 같다. */
+const STAFF_ONLY_CATEGORIES: string[] = ["notice"];
+
+/** 일반회원(title=player)이 아닌 직책자 여부. */
+export function isStaffTitle(title?: string | null): boolean {
+  return !!title && title !== "player";
+}
+
+export function canUseCategory(category: string, title?: string | null): boolean {
+  if (STAFF_ONLY_CATEGORIES.includes(category)) return isStaffTitle(title);
+  return true;
+}
+
+/**
+ * 홈 노출(is_notice) 체크 가능 여부. 웹 canHomeExpose 와 같다.
+ * 매니저는 모든 카테고리, 감독·코치는 훈련(tactics) 글에 한해 가능.
+ *
+ * 화면 표시용 판단이다. 실제 강제는 DB 정책이 한다(0057).
+ */
+export function canHomeExpose(
+  role: string | null | undefined,
+  title: string | null | undefined,
+  category: string,
+): boolean {
+  if (role === "manager") return true;
+  return (title === "head_coach" || title === "coach") && category === "tactics";
+}
 
 const COLUMNS =
   "id, title, content, category, is_notice, created_at, author:profiles!posts_author_id_fkey(name, avatar_url)";
@@ -79,4 +112,42 @@ export function formatRelative(iso: string): string {
   if (d < 7) return d + "일 전";
   const dt = new Date(iso);
   return dt.getMonth() + 1 + "월 " + dt.getDate() + "일";
+}
+
+/**
+ * 글 작성. RLS 가 최종 판정한다 —
+ *   posts_insert_self : 본인 글 + 그 팀 멤버
+ *   posts_write_guard : 카테고리·홈노출 권한 (0057, restrictive)
+ * 화면에서 옵션을 숨기는 것은 편의일 뿐이고, 권한이 없으면 DB 가 거부한다.
+ */
+export async function createPost(input: {
+  teamId: string;
+  title: string;
+  content: string;
+  category: string;
+  isNotice: boolean;
+}): Promise<string> {
+  const { data: auth } = await supabase.auth.getUser();
+  if (!auth.user) throw new Error("로그인이 필요합니다.");
+
+  const title = input.title.trim();
+  const content = input.content.trim();
+  if (!title) throw new Error("제목을 입력해 주세요.");
+  if (!content) throw new Error("내용을 입력해 주세요.");
+
+  const { data, error } = await supabase
+    .from("posts")
+    .insert({
+      team_id: input.teamId,
+      author_id: auth.user.id,
+      title,
+      content,
+      category: input.category,
+      is_notice: input.isNotice,
+    })
+    .select("id")
+    .single();
+
+  if (error) throw error;
+  return (data as { id: string }).id;
 }
