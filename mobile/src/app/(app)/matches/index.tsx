@@ -1,6 +1,6 @@
 import { useRouter } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
-import { FlatList, RefreshControl, Text, View } from "react-native";
+import { FlatList, Pressable, RefreshControl, Text, View } from "react-native";
 
 import { Card, Empty, ErrorBanner, Header, Loading, Screen } from "@/components/screen";
 import {
@@ -14,6 +14,13 @@ import { useTeam } from "@/lib/team-context";
 export default function MatchesScreen() {
   const router = useRouter();
   const { team, loading: teamLoading } = useTeam();
+
+  // 웹 matches/page.tsx 와 같은 기준. 버튼 노출용이며, 실제 권한은 RLS 가 판정한다.
+  const isStaff =
+    team?.role === "manager" ||
+    team?.title === "president" ||
+    team?.title === "head_coach" ||
+    team?.title === "coach";
 
   const [matches, setMatches] = useState<Match[]>([]);
   const [loading, setLoading] = useState(true);
@@ -55,7 +62,21 @@ export default function MatchesScreen() {
 
   return (
     <Screen>
-      <Header title="경기" subtitle={team?.name} />
+      <Header
+        title="경기"
+        subtitle={team?.name}
+        right={
+          isStaff ? (
+            <Pressable
+              onPress={() => router.push("/matches/new" as never)}
+              hitSlop={8}
+              className="px-3 py-1.5 rounded-lg bg-suaza-button"
+            >
+              <Text className="text-[13px] font-bold text-white">등록</Text>
+            </Pressable>
+          ) : undefined
+        }
+      />
       <ErrorBanner message={error} />
 
       <FlatList

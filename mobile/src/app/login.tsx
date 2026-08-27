@@ -1,3 +1,4 @@
+import { useRouter } from "expo-router";
 import { useState } from "react";
 import {
   ActivityIndicator,
@@ -14,6 +15,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { supabase } from "@/lib/supabase";
 
 export default function LoginScreen() {
+  const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -117,6 +119,19 @@ export default function LoginScreen() {
                   <Text className="text-white text-[16px] font-bold">로그인</Text>
                 )}
               </Pressable>
+            </View>
+
+            {/* 가입 / 비밀번호 찾기 */}
+            <View className="mt-auto items-center gap-2.5 pt-10 pb-2">
+              <Pressable onPress={() => router.push("/forgot-password" as never)} hitSlop={8}>
+                <Text className="text-[14px] text-[#8E8E93]">비밀번호를 잊으셨나요?</Text>
+              </Pressable>
+              <View className="flex-row items-center gap-1">
+                <Text className="text-[14px] text-[#8E8E93]">계정이 없으신가요?</Text>
+                <Pressable onPress={() => router.push("/signup" as never)} hitSlop={8}>
+                  <Text className="text-[14px] font-bold text-[#2563EB]">계정 만들기</Text>
+                </Pressable>
+              </View>
             </View>
           </View>
         </ScrollView>

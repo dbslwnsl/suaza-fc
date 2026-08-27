@@ -92,3 +92,83 @@ export function canVote(match: Match): { ok: boolean; reason?: string } {
   }
   return { ok: true };
 }
+
+/**
+ * 벽시계 시각(연/월/일/시/분)을 항상 서울(KST, +09:00) 기준으로 해석해
+ * 절대 UTC ISO 로 바꾼다. 웹 actions.ts 의 kstLocalToISO 와 같은 규칙이며,
+ * 단말 타임존이 무엇이든 같은 값이 나온다.
+ */
+export function kstWallClockToISO(
+  y: number,
+  mo1: number,
+  d: number,
+  h: number,
+  mi: number,
+): string {
+  const utcMs = Date.UTC(y, mo1 - 1, d, h, mi) - 9 * 60 * 60 * 1000;
+  return new Date(utcMs).toISOString();
+}
+
+/** Date 객체의 벽시계 값을 KST 로 해석해 ISO 로. 피커가 준 값에 쓴다. */
+export function dateToKstISO(d: Date): string {
+  return kstWallClockToISO(
+    d.getFullYear(),
+    d.getMonth() + 1,
+    d.getDate(),
+    d.getHours(),
+    d.getMinutes(),
+  );
+}
+
+/** 경기 시간 기본값 — 웹 DEFAULT_MATCH_DURATION_HOURS 와 같다. */
+export const DEFAULT_MATCH_DURATION_HOURS = 2;
+
+/**
+ * 경기 생성. 스태프만 가능하며, 판정은 RLS(matches_write_staff)가 한다.
+ * 권한이 없으면 여기서 에러가 난다.
+ *
+ * 주의: 웹 createMatch 는 저장 후 팀 전원에게 푸시를 보낸다(notifyNewMatch).
+ * 그건 service_role 이 필요해서 앱에서 못 한다(MIGRATION.md 의 C 갈래).
+ * 서버 API 가 생기기 전까지 앱으로 만든 경기는 알림이 나가지 않는다.
+ */
+export async function createMatch(input: {
+  teamId: string;
+  opponent: string;
+  matchDate: Date;
+  location: string | null;
+  voteDeadline: Date | null;
+  durationHours: number;
+  notes: string | null;
+  teamAName?: string | null;
+  teamBName?: string | null;
+}): Promise<string> {
+  const { data: auth } = await supabase.auth.getUser();
+  if (!auth.user) throw new Error("로그인이 필요합니다.");
+
+  const opponent = input.opponent.trim();
+  if (!opponent) throw new Error("상대팀을 입력해 주세요.");
+
+  const isIntra = opponent === "자체전";
+
+  const { data, error } = await supabase
+    .from("matches")
+    .insert({
+      team_id: input.teamId,
+      opponent,
+      match_date: dateToKstISO(input.matchDate),
+      location: input.location?.trim() || null,
+      vote_deadline: input.voteDeadline ? dateToKstISO(input.voteDeadline) : null,
+      duration_hours: input.durationHours,
+      notes: input.notes?.trim() || null,
+      team_a_name: isIntra ? input.teamAName?.trim() || null : null,
+      team_b_name: isIntra ? input.teamBName?.trim() || null : null,
+      // 새 경기는 항상 예정 상태 — 웹과 같다.
+      status: "scheduled",
+      created_by: auth.user.id,
+    })
+    .select("id")
+    .single();
+
+  if (error) throw error;
+  return (data as { id: string }).id;
+}
