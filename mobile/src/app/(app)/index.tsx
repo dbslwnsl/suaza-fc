@@ -1,3 +1,4 @@
+import { useRouter } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
@@ -19,6 +20,7 @@ import { getMyTeams, type MyTeam } from "@/lib/teams";
 import { supabase } from "@/lib/supabase";
 
 export default function MatchesScreen() {
+  const router = useRouter();
   const [team, setTeam] = useState<MyTeam | null>(null);
   const [matches, setMatches] = useState<Match[]>([]);
   const [loading, setLoading] = useState(true);
@@ -97,7 +99,13 @@ export default function MatchesScreen() {
             </View>
           ) : null
         }
-        renderItem={({ item }) => <MatchCard match={item} />}
+        renderItem={({ item }) => (
+          <Pressable
+            onPress={() => router.push(("/matches/" + item.id) as never)}
+          >
+            <MatchCard match={item} />
+          </Pressable>
+        )}
       />
     </SafeAreaView>
   );

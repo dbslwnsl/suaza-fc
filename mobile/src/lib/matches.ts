@@ -8,13 +8,20 @@ export type Match = {
   our_score: number | null;
   opponent_score: number | null;
   status: string;
+  /** 이 시각 이후에는 출석 투표 불가. null 이면 마감 시각 없음. */
+  vote_deadline: string | null;
+  /** 스태프가 투표를 수동 마감한 시각. null 이면 열려 있음. */
+  vote_closed_at: string | null;
 };
+
+const MATCH_COLUMNS =
+  "id, opponent, match_date, location, our_score, opponent_score, status, vote_deadline, vote_closed_at";
 
 /** 팀의 경기 목록 — 최신순. RLS 가 팀 스코프를 강제하므로 별도 API 없이 직접 조회한다. */
 export async function getMatches(teamId: string): Promise<Match[]> {
   const { data, error } = await supabase
     .from("matches")
-    .select("id, opponent, match_date, location, our_score, opponent_score, status")
+    .select(MATCH_COLUMNS)
     .eq("team_id", teamId)
     .order("match_date", { ascending: false });
 
@@ -40,3 +47,31 @@ export const STATUS_LABEL: Record<string, string> = {
   done: "종료",
   canceled: "취소",
 };
+
+/** 경기 하나. 없으면 null. */
+export async function getMatch(id: string): Promise<Match | null> {
+  const { data, error } = await supabase
+    .from("matches")
+    .select(MATCH_COLUMNS)
+    .eq("id", id)
+    .maybeSingle();
+
+  if (error) throw error;
+  return (data as Match | null) ?? null;
+}
+
+/**
+ * 지금 출석 투표가 가능한가.
+ * 웹의 memberVoteAllowed 와 같은 판단 — 수동 마감했거나 마감 시각이 지났으면 불가.
+ * 종료/취소된 경기도 투표 대상이 아니다.
+ */
+export function canVote(match: Match): { ok: boolean; reason?: string } {
+  if (match.vote_closed_at) return { ok: false, reason: "투표가 마감되었습니다." };
+  if (match.status === "done" || match.status === "canceled") {
+    return { ok: false, reason: "종료된 경기입니다." };
+  }
+  if (match.vote_deadline && new Date(match.vote_deadline) < new Date()) {
+    return { ok: false, reason: "투표 마감 시각이 지났습니다." };
+  }
+  return { ok: true };
+}
