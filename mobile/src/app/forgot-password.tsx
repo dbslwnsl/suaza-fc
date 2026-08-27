@@ -17,11 +17,15 @@ import { supabase } from "@/lib/supabase";
 /**
  * 비밀번호 재설정 요청.
  *
- * 재설정 링크는 웹(ourmatch.kr/reset-password)으로 보낸다.
- * 앱에서 새 비밀번호를 받으려면 딥링크로 세션을 넘겨받는 흐름이 필요한데,
- * 그건 별도 작업이라 지금은 웹에서 마무리한다.
+ * 재설정 링크는 앱을 직접 연다(ourmatch:// 스킴, app.json 의 scheme).
+ * reset-password 화면이 링크에서 토큰을 꺼내 세션을 세운 뒤
+ * 새 비밀번호를 받는다.
+ *
+ * 주의: 이 리다이렉트 주소는 Supabase 대시보드의
+ * Authentication > URL Configuration > Redirect URLs 에 등록되어 있어야 한다.
+ * 없으면 메일 링크가 기본 사이트로 떨어진다.
  */
-const RESET_REDIRECT = "https://ourmatch.kr/reset-password";
+const RESET_REDIRECT = "ourmatch://reset-password";
 
 export default function ForgotPasswordScreen() {
   const router = useRouter();
@@ -76,7 +80,7 @@ export default function ForgotPasswordScreen() {
             </Text>
             <Text className="text-[14px] text-suaza-ink-muted text-center mt-2 leading-5">
               {email} 로 메일이 갔다면 링크를 눌러 새 비밀번호를 설정해 주세요.
-              {"\n"}링크는 웹 페이지로 연결됩니다.
+              {"\n"}링크를 누르면 앱이 열립니다.
             </Text>
             <Pressable
               onPress={() => router.replace("/login")}

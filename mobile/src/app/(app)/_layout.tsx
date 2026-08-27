@@ -71,6 +71,10 @@ export default function AppLayout() {
         <Tabs.Screen name="settings" options={{ href: null }} />
         <Tabs.Screen name="join-team" options={{ href: null }} />
         <Tabs.Screen name="admin" options={{ href: null }} />
+        <Tabs.Screen name="notifications" options={{ href: null }} />
+        <Tabs.Screen name="create-team" options={{ href: null }} />
+        <Tabs.Screen name="pending-approval" options={{ href: null }} />
+        <Tabs.Screen name="gallery" options={{ href: null }} />
       </Tabs>
     </TeamProvider>
   );

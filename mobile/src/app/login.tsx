@@ -132,6 +132,15 @@ export default function LoginScreen() {
                   <Text className="text-[14px] font-bold text-[#2563EB]">계정 만들기</Text>
                 </Pressable>
               </View>
+              <View className="flex-row items-center gap-3 mt-2">
+                <Pressable onPress={() => router.push("/terms" as never)} hitSlop={6}>
+                  <Text className="text-[12px] text-[#B0B0B5]">이용약관</Text>
+                </Pressable>
+                <Text className="text-[12px] text-[#E5E5EA]">|</Text>
+                <Pressable onPress={() => router.push("/privacy" as never)} hitSlop={6}>
+                  <Text className="text-[12px] text-[#B0B0B5]">개인정보 처리방침</Text>
+                </Pressable>
+              </View>
             </View>
           </View>
         </ScrollView>

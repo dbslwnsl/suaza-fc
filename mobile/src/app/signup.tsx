@@ -27,9 +27,8 @@ import { supabase } from "@/lib/supabase";
  * 웹 signup 액션과 같은 순서로 검증하고, 모두 통과한 뒤에야 계정을 만든다.
  * 계정만 만들어지고 프로필이 비는 상태를 피하기 위해서다.
  *
- * 가입 후에는 팀 가입/생성 신청과 회장 승인이 남는다. 그 흐름은 아직
- * 앱에 없다(알림 발송이 service_role 을 요구한다 — MIGRATION.md 의 C 갈래).
- * 당분간 가입만 앱에서 하고 팀 합류는 웹에서 마무리한다.
+ * 가입 후에는 팀 가입/생성 신청과 회장 승인이 남는다.
+ * 팀 가입은 /join-team, 팀 생성은 /create-team, 진행 상태는 /pending-approval.
  */
 export default function SignupScreen() {
   const router = useRouter();
@@ -345,11 +344,17 @@ export default function SignupScreen() {
 
           <View className="h-px bg-suaza-divider" />
 
-          <Check label="[필수] 이용약관에 동의합니다" value={terms} onChange={setTerms} />
+          <Check
+            label="[필수] 이용약관에 동의합니다"
+            value={terms}
+            onChange={setTerms}
+            onOpen={() => router.push("/terms" as never)}
+          />
           <Check
             label="[필수] 개인정보 처리방침에 동의합니다"
             value={privacy}
             onChange={setPrivacy}
+            onOpen={() => router.push("/privacy" as never)}
           />
 
           <Pressable
@@ -391,10 +396,12 @@ function Check({
   label,
   value,
   onChange,
+  onOpen,
 }: {
   label: string;
   value: boolean;
   onChange: (v: boolean) => void;
+  onOpen?: () => void;
 }) {
   return (
     <Pressable onPress={() => onChange(!value)} className="flex-row items-center gap-3">
@@ -407,6 +414,11 @@ function Check({
         {value && <Text className="text-white text-[14px]">✓</Text>}
       </View>
       <Text className="text-[14px] text-suaza-ink flex-1">{label}</Text>
+      {onOpen && (
+        <Pressable onPress={onOpen} hitSlop={8}>
+          <Text className="text-[12px] text-[#2563EB]">보기</Text>
+        </Pressable>
+      )}
     </Pressable>
   );
 }

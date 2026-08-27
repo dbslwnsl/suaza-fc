@@ -96,8 +96,8 @@ export async function POST(
   // 웹 액션을 그대로 쓴다. 승인/거절 절차와 알림이 한 곳에만 있게 유지한다.
   const res =
     action === "approve"
-      ? await approveJoinRequest(teamId, userId)
-      : await rejectJoinRequest(teamId, userId);
+      ? await approveJoinRequest(teamId, userId, auth.userId)
+      : await rejectJoinRequest(teamId, userId, auth.userId);
 
   if (!res.ok) return jsonError(400, res.error ?? "처리하지 못했습니다");
   return NextResponse.json({ ok: true });

@@ -70,6 +70,10 @@ Route Handler 나 Edge Function 으로 노출하고 앱이 호출한다.
 | `POST /api/mobile/teams/join` | 가입 신청 저장 + 회장 알림 |
 | `GET /api/mobile/teams/:id/join-requests` | 대기 중인 가입 신청 목록 |
 | `POST /api/mobile/teams/:id/join-requests` | 승인 / 거절 |
+| `POST /api/mobile/teams/create` | 팀 생성 신청 + 관리자 알림 |
+| `GET·POST /api/mobile/admin/teams` | 플랫폼 팀 목록 / 승인·거절 |
+| `GET·POST /api/mobile/admin/teams/:id` | 팀 상세 / 멤버 제외 · 팀 삭제 |
+| `GET·POST /api/mobile/admin/signups` | 신규 가입 목록 / 승인 |
 
 원칙:
 1. 신원은 서버에서 확인한다. 클라이언트가 보낸 user_id 는 믿지 않는다
@@ -115,14 +119,20 @@ Route Handler 나 Edge Function 으로 노출하고 앱이 호출한다.
 | 설정 · 프로필 편집 | A + B(0058) | 완료 |
 | 글쓰기 | A + B(0057) | 완료 |
 | 댓글 | A | 완료 |
-| 갤러리 | — | 웹에도 없음(스텁). 옮길 것 없음 |
+| 갤러리 | — | 웹에도 없음(스텁). 같은 상태로 둠 |
+| 약관 · 개인정보 | A | 완료 |
+| 알림 설정 | A | 완료 (기기 저장) |
+| 승인 대기 | A | 완료 |
+| 새 비밀번호 (딥링크) | A | 완료 |
+| 플랫폼 팀 관리 · 상세 | C | 완료 (서버 API) |
+| 신규 가입 승인 | C | 완료 (서버 API) |
 | 경기 생성 (스태프) | A + C | 완료 (알림은 서버 API 경유) |
 | 회원가입 | A | 완료 |
 | 비밀번호 재설정 요청 | A | 완료 (링크는 웹으로) |
 | 팀 가입 신청 | C | 완료 (서버 API) |
 | 팀 설정 (이름·지역·소개·초대코드) | A | 완료 |
 | 기록 항목 관리 | A | 완료 |
-| 팀 생성 신청 | C | |
+| 팀 생성 신청 | C | 완료 (서버 API) |
 | 가입 승인 관리 (회장) | C | 완료 (서버 API) |
 | 경기 참가·기록 입력 | A | 완료 |
 | 점수 입력 | A + B(0059) | 완료 |
@@ -142,3 +152,28 @@ Route Handler 나 Edge Function 으로 노출하고 앱이 호출한다.
 
 > 처음에 `yellow_cards` 를 조회하는 코드를 썼다가 실제 DB 에 돌려보고 알았다.
 > 타입체크는 컬럼 오류를 잡지 못한다. 쿼리는 반드시 실제 스키마에 실행해 볼 것.
+
+## 웹 액션을 앱에서 부를 때
+
+웹의 Server Action 은 신원을 **쿠키 세션**에서 읽는다(`createClient()`).
+앱은 쿠키가 없고 `Authorization: Bearer` 로 오므로, 그대로 부르면
+`getUser()` 가 null 이 되어 권한 검사가 항상 실패한다.
+
+그래서 다음 액션들에 `callerId` 인자를 더했다. 주면 그 사용자로 판정하고,
+안 주면 기존처럼 쿠키에서 읽는다. 웹 경로는 그대로다.
+
+    approveJoinRequest / rejectJoinRequest
+    approveTeam / rejectTeam / removeTeamMember / deleteTeam
+
+`callerId` 는 **반드시 서버에서 검증된 값**이어야 한다.
+Route Handler 가 `requireUser` 로 토큰을 검증한 뒤 그 결과만 넘긴다.
+
+## RLS 때문에 서버를 거쳐야 하는 조회
+
+`profiles_select_authenticated` 는 `id = auth.uid() or shares_team_with(id)` 다.
+`shares_team_with` 는 양쪽이 모두 `status='active'` 여야 참이므로
+**승인 대기자는 회장에게 보이지 않는다.** 사용자 토큰으로 조회하면 늘 빈 목록이다.
+
+그래서 `/api/mobile/admin/signups` 는 목록만 `service_role` 로 읽고
+권한은 핸들러가 직접 검사한다. (웹 `/admin/signups` 도 플랫폼 관리자가 아닌
+회장에게는 같은 이유로 빈 목록일 것이다 — 기존 문제다.)

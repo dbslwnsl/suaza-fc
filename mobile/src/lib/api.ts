@@ -101,3 +101,92 @@ export function decideJoinRequest(
     body: { userId, action },
   });
 }
+
+/**
+ * 팀 생성 신청.
+ * 팀은 create_team_with_owner RPC 가 만들고(신청자가 회장이 된다),
+ * 플랫폼 관리자 알림은 service_role 이 필요해 서버가 보낸다.
+ */
+export function requestCreateTeam(input: {
+  name: string;
+  region: string;
+  description: string;
+}) {
+  return call<{ teamId: string }>("/api/mobile/teams/create", { body: input });
+}
+
+export type AdminTeam = {
+  id: string;
+  name: string;
+  slug: string;
+  status: string;
+  region: string | null;
+  description: string | null;
+  created_at: string;
+  memberCount: number;
+};
+
+/** 플랫폼 팀 목록 — 관리자 전용. 승인 대기가 먼저 온다. */
+export function getAdminTeams() {
+  return call<{ teams: AdminTeam[] }>("/api/mobile/admin/teams", { method: "GET" });
+}
+
+export function decideTeam(teamId: string, action: "approve" | "reject") {
+  return call("/api/mobile/admin/teams", { body: { teamId, action } });
+}
+
+export type Signup = {
+  id: string;
+  name: string;
+  jersey_number: number | null;
+  joined_at: string;
+  mergeCandidates: { id: string; name: string; jerseyNumber: number | null }[];
+};
+
+/**
+ * 승인 대기 가입자 — 회장 전용.
+ * 목록은 서버가 service_role 로 읽는다. RLS(profiles_select_authenticated)가
+ * "같은 팀 활성 멤버" 만 보여주는데, 승인 대기자는 아직 활성이 아니라
+ * 사용자 토큰으로는 보이지 않기 때문이다.
+ */
+export function getSignups() {
+  return call<{ signups: Signup[] }>("/api/mobile/admin/signups", { method: "GET" });
+}
+
+/** oldId 를 주면 그 옛 기록을 새 계정으로 이관한다. */
+export function approveSignup(newId: string, oldId?: string | null) {
+  return call("/api/mobile/admin/signups", { body: { newId, oldId: oldId ?? null } });
+}
+
+export type AdminTeamMember = {
+  userId: string;
+  name: string;
+  jerseyNumber: number | null;
+  role: string;
+  title: string;
+  status: string;
+  joinedAt: string;
+};
+
+export type AdminTeamDetail = {
+  team: AdminTeam & { invite_code: string };
+  members: AdminTeamMember[];
+};
+
+export function getAdminTeam(teamId: string) {
+  return call<AdminTeamDetail>(`/api/mobile/admin/teams/${teamId}`, {
+    method: "GET",
+  });
+}
+
+export function removeTeamMember(teamId: string, userId: string) {
+  return call(`/api/mobile/admin/teams/${teamId}`, {
+    body: { action: "removeMember", userId },
+  });
+}
+
+export function deleteTeam(teamId: string) {
+  return call(`/api/mobile/admin/teams/${teamId}`, {
+    body: { action: "deleteTeam" },
+  });
+}

@@ -10,20 +10,38 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { notifyJoinApproved } from "@/lib/push/triggers";
 
 /** 호출자가 해당 팀의 매니저인지 검증. 아니면 에러 메시지 반환. */
+/**
+ * 이 팀의 매니저인지 확인한다.
+ *
+ * callerId 를 주면 그 사용자로 판정한다. 모바일 앱은 쿠키가 없고
+ * Authorization: Bearer 로 오므로, Route Handler 가 토큰을 검증한 뒤
+ * 그 결과를 여기로 넘긴다. 주지 않으면 웹처럼 쿠키 세션에서 읽는다.
+ *
+ * callerId 는 **반드시 서버에서 검증된 값**이어야 한다.
+ * 클라이언트가 보낸 값을 그대로 넘기면 판정이 무의미해진다.
+ */
 async function requireTeamManager(
   teamId: string,
+  callerId?: string,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { ok: false, error: "로그인이 필요합니다" };
+  let uid = callerId;
+  if (!uid) {
+    const supabase = await createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    uid = user?.id;
+  }
+  if (!uid) return { ok: false, error: "로그인이 필요합니다" };
 
-  const { data } = await supabase
+  // 신원이 이미 확정됐으므로 판정 조회는 admin 으로 한다.
+  // 쿠키 클라이언트로 읽으면 API 경로에서 세션이 없어 항상 실패한다.
+  const admin = createAdminClient();
+  const { data } = await admin
     .from("team_members")
     .select("role")
     .eq("team_id", teamId)
-    .eq("user_id", user.id)
+    .eq("user_id", uid)
     .eq("status", "active")
     .maybeSingle();
   if (data?.role !== "manager")
@@ -34,8 +52,9 @@ async function requireTeamManager(
 export async function approveJoinRequest(
   teamId: string,
   userId: string,
+  callerId?: string,
 ): Promise<{ ok: boolean; error?: string }> {
-  const gate = await requireTeamManager(teamId);
+  const gate = await requireTeamManager(teamId, callerId);
   if (!gate.ok) return gate;
 
   const admin = createAdminClient();
@@ -82,8 +101,9 @@ export async function approveJoinRequest(
 export async function rejectJoinRequest(
   teamId: string,
   userId: string,
+  callerId?: string,
 ): Promise<{ ok: boolean; error?: string }> {
-  const gate = await requireTeamManager(teamId);
+  const gate = await requireTeamManager(teamId, callerId);
   if (!gate.ok) return gate;
 
   const admin = createAdminClient();

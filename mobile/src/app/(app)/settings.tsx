@@ -32,6 +32,7 @@ export default function SettingsScreen() {
 
   // 메뉴 노출용. 실제 권한은 RLS 와 서버 API 가 판정한다.
   const isManager = team?.role === "manager";
+  const isPresident = team?.title === "president";
   const isStaff =
     isManager ||
     team?.title === "president" ||
@@ -353,6 +354,28 @@ export default function SettingsScreen() {
                   </Text>
                 </View>
               </Card>
+
+              {isPresident && (
+                <Card onPress={() => router.push("/admin/signups" as never)}>
+                  <View className="flex-row items-center justify-between">
+                    <Text className="text-[15px] text-suaza-ink">가입 승인</Text>
+                    <Text className="text-[20px] leading-[20px] text-suaza-ink-faint">
+                      ›
+                    </Text>
+                  </View>
+                </Card>
+              )}
+
+              {/* 플랫폼 관리자만 쓸 수 있다. 서버가 권한을 검사하므로
+                  여기서는 항상 보여주고 결과로 알린다. */}
+              <Card onPress={() => router.push("/admin/teams" as never)}>
+                <View className="flex-row items-center justify-between">
+                  <Text className="text-[15px] text-suaza-ink">팀 관리 (플랫폼)</Text>
+                  <Text className="text-[20px] leading-[20px] text-suaza-ink-faint">
+                    ›
+                  </Text>
+                </View>
+              </Card>
             </View>
           )}
 
@@ -367,16 +390,55 @@ export default function SettingsScreen() {
                 </Text>
               </View>
             </Card>
+            <Card onPress={() => router.push("/create-team" as never)}>
+              <View className="flex-row items-center justify-between">
+                <Text className="text-[15px] text-suaza-ink">팀 만들기</Text>
+                <Text className="text-[20px] leading-[20px] text-suaza-ink-faint">
+                  ›
+                </Text>
+              </View>
+            </Card>
+            <Card onPress={() => router.push("/pending-approval" as never)}>
+              <View className="flex-row items-center justify-between">
+                <Text className="text-[15px] text-suaza-ink">승인 대기 확인</Text>
+                <Text className="text-[20px] leading-[20px] text-suaza-ink-faint">
+                  ›
+                </Text>
+              </View>
+            </Card>
           </View>
 
           {/* 알림 */}
           <View className="gap-2">
             <Text className="text-[13px] text-suaza-ink-muted px-1">알림</Text>
-            <Card>
-              <Text className="text-[14px] text-suaza-ink">푸시 알림</Text>
-              <Text className="text-[12px] text-suaza-ink-faint mt-1">
-                앱을 처음 열 때 권한을 요청합니다. 끄려면 기기 설정에서 변경하세요.
-              </Text>
+            <Card onPress={() => router.push("/notifications" as never)}>
+              <View className="flex-row items-center justify-between">
+                <Text className="text-[15px] text-suaza-ink">알림 설정</Text>
+                <Text className="text-[20px] leading-[20px] text-suaza-ink-faint">
+                  ›
+                </Text>
+              </View>
+            </Card>
+          </View>
+
+          {/* 문서 */}
+          <View className="gap-2">
+            <Text className="text-[13px] text-suaza-ink-muted px-1">문서</Text>
+            <Card onPress={() => router.push("/terms" as never)}>
+              <View className="flex-row items-center justify-between">
+                <Text className="text-[15px] text-suaza-ink">이용약관</Text>
+                <Text className="text-[20px] leading-[20px] text-suaza-ink-faint">
+                  ›
+                </Text>
+              </View>
+            </Card>
+            <Card onPress={() => router.push("/privacy" as never)}>
+              <View className="flex-row items-center justify-between">
+                <Text className="text-[15px] text-suaza-ink">개인정보 처리방침</Text>
+                <Text className="text-[20px] leading-[20px] text-suaza-ink-faint">
+                  ›
+                </Text>
+              </View>
             </Card>
           </View>
 

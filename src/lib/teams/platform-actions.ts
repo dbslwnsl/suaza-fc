@@ -23,8 +23,31 @@ async function findTeamOwner(teamId: string): Promise<string | null> {
   return (data?.user_id as string | undefined) ?? null;
 }
 
-export async function approveTeam(teamId: string): Promise<Result> {
-  if (!(await isPlatformAdmin()))
+
+/**
+ * 플랫폼 관리자인지 확인한다.
+ *
+ * callerId 를 주면 그 사용자로 판정한다(모바일 API 경로).
+ * 주지 않으면 쿠키 세션에서 읽는다(웹 경로).
+ * callerId 는 반드시 서버에서 검증된 값이어야 한다.
+ */
+async function checkPlatformAdmin(callerId?: string): Promise<boolean> {
+  if (!callerId) return isPlatformAdmin();
+
+  const admin = createAdminClient();
+  const { data } = await admin
+    .from("profiles")
+    .select("is_platform_admin")
+    .eq("id", callerId)
+    .maybeSingle();
+  return (data as { is_platform_admin?: boolean } | null)?.is_platform_admin === true;
+}
+
+export async function approveTeam(
+  teamId: string,
+  callerId?: string,
+): Promise<Result> {
+  if (!(await checkPlatformAdmin(callerId)))
     return { ok: false, error: "플랫폼 관리자만 처리할 수 있습니다" };
 
   const admin = createAdminClient();
@@ -72,8 +95,9 @@ export async function approveTeam(teamId: string): Promise<Result> {
 export async function removeTeamMember(
   teamId: string,
   userId: string,
+  callerId?: string,
 ): Promise<Result> {
-  if (!(await isPlatformAdmin()))
+  if (!(await checkPlatformAdmin(callerId)))
     return { ok: false, error: "플랫폼 관리자만 처리할 수 있습니다" };
 
   const admin = createAdminClient();
@@ -106,8 +130,11 @@ export async function removeTeamMember(
  * 팀 삭제 — 팀의 모든 데이터(경기·글·사진·알림·기록항목·멤버십)를 영구 삭제.
  * 자식 테이블(출석·기록·댓글·좋아요·포메이션)은 FK cascade 로 함께 삭제된다.
  */
-export async function deleteTeam(teamId: string): Promise<Result> {
-  if (!(await isPlatformAdmin()))
+export async function deleteTeam(
+  teamId: string,
+  callerId?: string,
+): Promise<Result> {
+  if (!(await checkPlatformAdmin(callerId)))
     return { ok: false, error: "플랫폼 관리자만 처리할 수 있습니다" };
 
   const admin = createAdminClient();
@@ -140,8 +167,11 @@ export async function deleteTeam(teamId: string): Promise<Result> {
   return { ok: true };
 }
 
-export async function rejectTeam(teamId: string): Promise<Result> {
-  if (!(await isPlatformAdmin()))
+export async function rejectTeam(
+  teamId: string,
+  callerId?: string,
+): Promise<Result> {
+  if (!(await checkPlatformAdmin(callerId)))
     return { ok: false, error: "플랫폼 관리자만 처리할 수 있습니다" };
 
   const admin = createAdminClient();
