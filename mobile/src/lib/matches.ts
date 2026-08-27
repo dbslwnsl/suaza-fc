@@ -61,14 +61,31 @@ export async function getMatch(id: string): Promise<Match | null> {
 }
 
 /**
+ * 경기가 시작되었는가. 웹 helpers.ts 의 isMatchStarted 와 같은 기준.
+ */
+function isMatchStarted(m: Match): boolean {
+  if (m.status === "in_progress" || m.status === "done") return true;
+  if (m.status === "scheduled" && new Date(m.match_date) <= new Date()) {
+    return true;
+  }
+  return false;
+}
+
+/**
  * 지금 출석 투표가 가능한가.
- * 웹의 memberVoteAllowed 와 같은 판단 — 수동 마감했거나 마감 시각이 지났으면 불가.
- * 종료/취소된 경기도 투표 대상이 아니다.
+ * 웹 helpers.ts 의 isAttendanceVoteLocked 와 같은 기준을 그대로 옮겼다.
+ * 잠금 사유: 경기 시작 · 수동 마감(vote_closed_at) · 마감시각 경과(vote_deadline).
+ *
+ * 주의: 이건 화면 표시용 판단일 뿐 강제력이 없다. 실제 강제는 DB 정책이 한다
+ * (0056_attendance_vote_window.sql). 웹은 Server Action 이 막았지만 앱은
+ * Supabase 를 직접 호출하므로 클라이언트 검사만으로는 우회된다.
  */
 export function canVote(match: Match): { ok: boolean; reason?: string } {
-  if (match.vote_closed_at) return { ok: false, reason: "투표가 마감되었습니다." };
-  if (match.status === "done" || match.status === "canceled") {
-    return { ok: false, reason: "종료된 경기입니다." };
+  if (isMatchStarted(match)) {
+    return { ok: false, reason: "경기가 시작되어 변경할 수 없습니다." };
+  }
+  if (match.vote_closed_at) {
+    return { ok: false, reason: "투표가 마감되었습니다." };
   }
   if (match.vote_deadline && new Date(match.vote_deadline) < new Date()) {
     return { ok: false, reason: "투표 마감 시각이 지났습니다." };
