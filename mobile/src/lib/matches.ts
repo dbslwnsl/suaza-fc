@@ -12,10 +12,19 @@ export type Match = {
   vote_deadline: string | null;
   /** 스태프가 투표를 수동 마감한 시각. null 이면 열려 있음. */
   vote_closed_at: string | null;
+  /** 자체전 A/B 팀 이름·색. 자체전이 아니면 전부 null. */
+  team_a_name: string | null;
+  team_b_name: string | null;
+  team_a_color: string | null;
+  team_b_color: string | null;
+  team_a_captain: string | null;
+  team_b_captain: string | null;
 };
 
+// Supabase 의 타입 추론은 select() 인자가 **리터럴**일 때만 동작한다.
+// 문자열 연결로 쪼개면 GenericStringError 가 되어 캐스팅이 막힌다.
 const MATCH_COLUMNS =
-  "id, opponent, match_date, location, our_score, opponent_score, status, vote_deadline, vote_closed_at";
+  "id, opponent, match_date, location, our_score, opponent_score, status, vote_deadline, vote_closed_at, team_a_name, team_b_name, team_a_color, team_b_color, team_a_captain, team_b_captain";
 
 /** 팀의 경기 목록 — 최신순. RLS 가 팀 스코프를 강제하므로 별도 API 없이 직접 조회한다. */
 export async function getMatches(teamId: string): Promise<Match[]> {

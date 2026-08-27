@@ -183,6 +183,17 @@ export default function MatchDetailScreen() {
           )}
         </View>
 
+        {/* 팀 편성 — 자체전만 */}
+        {match.opponent === "자체전" && (
+          <Pressable
+            onPress={() => router.push(("/matches/" + id + "/teams") as never)}
+            className="bg-white rounded-2xl border border-suaza-border p-4 flex-row items-center justify-between"
+          >
+            <Text className="text-[15px] font-bold text-suaza-ink">팀 편성</Text>
+            <Text className="text-[20px] leading-[20px] text-suaza-ink-faint">›</Text>
+          </Pressable>
+        )}
+
         {/* 기록 */}
         <Pressable
           onPress={() => router.push(("/matches/" + id + "/records") as never)}
