@@ -39,8 +39,8 @@ RLS 가 커버하는 테이블: `matches`, `match_attendances`, `match_participa
 | 글 카테고리 권한 (`notice`) | `canUseCategory` | `0057` **검증 완료**, 미적용 |
 | 홈 노출(`is_notice`) 권한 | 트리거가 이미 막고 있었음 | `0057` 은 팀 스코프만 좁힘 |
 | 프로필 권한 컬럼 자기수정 | 막는 장치 없음 | `0058` **검증 완료**, 미적용 |
-| 종료·취소된 경기 수정 차단 | `actions.ts:378,428` | 미처리 |
-| 경기 시작 전 점수 변경 차단 | `actions.ts:507` | 미처리 |
+| 종료·취소된 경기 수정 차단 | `updateMatch` | `0059` **검증 완료**, 미적용 |
+| 경기 시작 전 점수 변경 차단 | `incrementMatchScore` | `0059` **검증 완료**, 미적용 |
 
 > `0058` 은 서버 액션 문제가 아니라 원래 있던 RLS 구멍이다.
 > `profiles_update_self` 가 컬럼을 가리지 않아 본인 행의 `is_platform_admin` 을
@@ -50,8 +50,8 @@ RLS 가 커버하는 테이블: `matches`, `match_attendances`, `match_participa
 **검증 방법**: `supabase/tests/harness` 에서 실제 Postgres 로 확인했다.
 적용 전 5개 구멍이 재현되고, 적용 후 18/18 통과한다. 자세한 것은 그 README 참고.
 
-미처리 항목은 웹에서는 안전하다(액션을 거치므로). 앱에서 해당 기능을 만들 때
-DB 규칙을 함께 올린다.
+B 갈래는 모두 마이그레이션으로 옮겼고 하네스로 검증했다.
+남은 것은 프로덕션 적용뿐이다.
 
 ### C. 서버가 필요함 (`service_role`)
 

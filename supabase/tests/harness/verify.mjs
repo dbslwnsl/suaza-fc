@@ -89,6 +89,9 @@ ids.mOpen = await mkMatch("open", { date: `${now} + interval '7 days'`, deadline
 ids.mPast = await mkMatch("past", { date: `${now} + interval '7 days'`, deadline: `${now} - interval '1 hour'`, closed: "null" });
 ids.mClosed = await mkMatch("closed", { date: `${now} + interval '7 days'`, deadline: "null", closed: now });
 ids.mStarted = await mkMatch("started", { date: `${now} - interval '1 hour'`, deadline: "null", closed: "null" });
+ids.mDone = await mkMatch("done", { date: `${now} - interval '3 days'`, deadline: "null", closed: "null", status: "done" });
+ids.mFuture = await mkMatch("future", { date: `${now} + interval '7 days'`, deadline: "null", closed: "null" });
+ids.mLive = await mkMatch("live", { date: `${now} - interval '1 hour'`, deadline: "null", closed: "null" });
 ids.mForeign = await mkMatch("foreign", { date: `${now} + interval '7 days'`, deadline: `${now} + interval '5 days'`, closed: "null", team: ids.other });
 
 const post = await mk(
@@ -148,6 +151,25 @@ record(
   true,
   await asUser(ids.manager, "update public.profiles set title = 'coach' where id = $1", [ids.player]),
 );
+
+// 0059: 경기 수정 창
+console.log("\n[0059] 경기 수정 규칙");
+const U = (col) => `update public.matches set ${col} where id = $1`;
+
+record("종료 경기 — 상대팀 수정", false,
+  await asUser(ids.manager, U("opponent = 'changed'"), [ids.mDone]));
+record("종료 경기 — 일시 수정", false,
+  await asUser(ids.manager, U("match_date = now()"), [ids.mDone]));
+record("종료 경기 — 점수 정정 (정상 흐름)", true,
+  await asUser(ids.manager, U("our_score = 3"), [ids.mDone]));
+record("종료 경기 — 상태 되돌리기", true,
+  await asUser(ids.manager, U("status = 'in_progress'"), [ids.mDone]));
+record("시작 전 경기 — 점수 입력", false,
+  await asUser(ids.manager, U("our_score = 1"), [ids.mFuture]));
+record("시작된 경기 — 점수 입력", true,
+  await asUser(ids.manager, U("our_score = 1"), [ids.mLive]));
+record("예정 경기 — 상대팀 수정 (정상 흐름)", true,
+  await asUser(ids.manager, U("opponent = 'changed'"), [ids.mFuture]));
 
 console.log(`\n결과: 통과 ${pass.length} / 실패 ${fail.length}`);
 if (fail.length) {
