@@ -70,3 +70,34 @@ export function notifyNewMatch(matchId: string) {
 export function requestJoinTeam(teamId: string) {
   return call(`/api/mobile/teams/join`, { body: { teamId } });
 }
+
+export type JoinRequest = {
+  userId: string;
+  joinedAt: string;
+  name: string;
+  jerseyNumber: number | null;
+  positions: string[] | null;
+};
+
+/** 팀 가입 신청 목록 — 스태프만. 서버가 권한을 다시 확인한다. */
+export function getJoinRequests(teamId: string) {
+  return call<{ requests: JoinRequest[] }>(
+    `/api/mobile/teams/${teamId}/join-requests`,
+    { method: "GET" },
+  );
+}
+
+/**
+ * 가입 승인 / 거절.
+ * 남의 team_members 와 profiles 를 고치므로 service_role 이 필요하다.
+ * 서버가 웹과 같은 액션(approveJoinRequest / rejectJoinRequest)을 호출한다.
+ */
+export function decideJoinRequest(
+  teamId: string,
+  userId: string,
+  action: "approve" | "reject",
+) {
+  return call(`/api/mobile/teams/${teamId}/join-requests`, {
+    body: { userId, action },
+  });
+}

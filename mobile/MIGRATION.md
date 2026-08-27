@@ -68,6 +68,8 @@ Route Handler 나 Edge Function 으로 노출하고 앱이 호출한다.
 | --- | --- |
 | `POST /api/mobile/matches/:id/notify` | 경기 등록 알림. 스태프 확인 + 중복 발송 차단 |
 | `POST /api/mobile/teams/join` | 가입 신청 저장 + 회장 알림 |
+| `GET /api/mobile/teams/:id/join-requests` | 대기 중인 가입 신청 목록 |
+| `POST /api/mobile/teams/:id/join-requests` | 승인 / 거절 |
 
 원칙:
 1. 신원은 서버에서 확인한다. 클라이언트가 보낸 user_id 는 믿지 않는다
@@ -118,8 +120,10 @@ Route Handler 나 Edge Function 으로 노출하고 앱이 호출한다.
 | 회원가입 | A | 완료 |
 | 비밀번호 재설정 요청 | A | 완료 (링크는 웹으로) |
 | 팀 가입 신청 | C | 완료 (서버 API) |
+| 팀 설정 (이름·지역·소개·초대코드) | A | 완료 |
+| 기록 항목 관리 | A | 완료 |
 | 팀 생성 신청 | C | |
-| 가입 승인 관리 (회장) | C | |
+| 가입 승인 관리 (회장) | C | 완료 (서버 API) |
 | 경기 참가·기록 입력 | A | 완료 |
 | 점수 입력 | A + B(0059) | 완료 |
 | 경기 댓글 · 답글 | A | 완료 |

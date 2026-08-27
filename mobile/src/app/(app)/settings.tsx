@@ -30,6 +30,14 @@ export default function SettingsScreen() {
   const router = useRouter();
   const { team, teams, select } = useTeam();
 
+  // 메뉴 노출용. 실제 권한은 RLS 와 서버 API 가 판정한다.
+  const isManager = team?.role === "manager";
+  const isStaff =
+    isManager ||
+    team?.title === "president" ||
+    team?.title === "head_coach" ||
+    team?.title === "coach";
+
   const [profile, setProfile] = useState<Profile | null>(null);
   const [nickname, setNickname] = useState("");
   const [jersey, setJersey] = useState("");
@@ -309,6 +317,44 @@ export default function SettingsScreen() {
               }}
             />
           </View>
+
+          {/* 운영 — 스태프만 */}
+          {isStaff && (
+            <View className="gap-2">
+              <Text className="text-[13px] text-suaza-ink-muted px-1">운영</Text>
+
+              {isManager && (
+                <Card onPress={() => router.push("/admin/join-requests" as never)}>
+                  <View className="flex-row items-center justify-between">
+                    <Text className="text-[15px] text-suaza-ink">가입 신청 관리</Text>
+                    <Text className="text-[20px] leading-[20px] text-suaza-ink-faint">
+                      ›
+                    </Text>
+                  </View>
+                </Card>
+              )}
+
+              {isManager && (
+                <Card onPress={() => router.push("/admin/team" as never)}>
+                  <View className="flex-row items-center justify-between">
+                    <Text className="text-[15px] text-suaza-ink">팀 설정</Text>
+                    <Text className="text-[20px] leading-[20px] text-suaza-ink-faint">
+                      ›
+                    </Text>
+                  </View>
+                </Card>
+              )}
+
+              <Card onPress={() => router.push("/admin/stats" as never)}>
+                <View className="flex-row items-center justify-between">
+                  <Text className="text-[15px] text-suaza-ink">기록 항목 관리</Text>
+                  <Text className="text-[20px] leading-[20px] text-suaza-ink-faint">
+                    ›
+                  </Text>
+                </View>
+              </Card>
+            </View>
+          )}
 
           {/* 팀 */}
           <View className="gap-2">
