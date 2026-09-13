@@ -9,12 +9,8 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import {
-  formatMatchDate,
-  getMatches,
-  STATUS_LABEL,
-  type Match,
-} from "@/lib/matches";
+import { formatShortDate } from "@/lib/datetime";
+import { getMatches, STATUS_LABEL, type Match } from "@/lib/matches";
 import { getMyTeams, type MyTeam } from "@/lib/teams";
 import { supabase } from "@/lib/supabase";
 
@@ -49,14 +45,17 @@ export default function MatchesScreen() {
 
   if (loading) {
     return (
-      <SafeAreaView className="flex-1 bg-suaza-bg items-center justify-center">
+      <SafeAreaView
+        className="flex-1 bg-suaza-bg items-center justify-center"
+        edges={["top"]}
+      >
         <ActivityIndicator color="#121726" />
       </SafeAreaView>
     );
   }
 
   return (
-    <SafeAreaView className="flex-1 bg-suaza-bg">
+    <SafeAreaView className="flex-1 bg-suaza-bg" edges={["top"]}>
       <View className="flex-row items-center justify-between px-5 py-4 bg-white border-b border-suaza-divider">
         <View>
           <Text className="text-[20px] font-bold text-suaza-ink">경기</Text>
@@ -110,7 +109,7 @@ function MatchCard({ match }: { match: Match }) {
     <View className="bg-white rounded-2xl border border-suaza-border p-4">
       <View className="flex-row items-center justify-between mb-2">
         <Text className="text-[13px] text-suaza-ink-muted">
-          {formatMatchDate(match.match_date)}
+          {formatShortDate(match.match_date)}
         </Text>
         <View className="px-2 py-0.5 rounded-md bg-suaza-bg border border-suaza-divider">
           <Text className="text-[11px] text-suaza-ink-muted">

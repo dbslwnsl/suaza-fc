@@ -1,6 +1,7 @@
 import * as Notifications from "expo-notifications";
 import { useRouter } from "expo-router";
 import { useEffect, useRef } from "react";
+import { Platform } from "react-native";
 
 import { extractUrl, registerForPushNotifications } from "./push";
 
@@ -17,12 +18,18 @@ export function usePush() {
   const handledColdStart = useRef(false);
 
   useEffect(() => {
+    if (Platform.OS === "web") return;
+
     registerForPushNotifications().then((res) => {
       if (!res.ok) console.log("[push] 등록 안 됨:", res.reason);
     });
   }, []);
 
   useEffect(() => {
+    // 웹(expo start --web)에는 expo-notifications 네이티브 모듈이 없다.
+    // getLastNotificationResponse 는 웹 구현이 아예 없어 UnavailabilityError 를 던진다.
+    if (Platform.OS === "web") return;
+
     // 앱이 떠 있는 동안 알림을 탭한 경우
     const sub = Notifications.addNotificationResponseReceivedListener(
       (response) => {
