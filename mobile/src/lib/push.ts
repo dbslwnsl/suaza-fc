@@ -50,6 +50,12 @@ function getProjectId(): string | null {
  * 이미 등록된 기기면 갱신된다(expo_push_token unique).
  */
 export async function registerForPushNotifications(): Promise<PushRegisterResult> {
+  // 웹(expo start --web)은 개발 확인용 경로다. 아래 Device.isDevice 는 웹에서 항상 true 라
+  // 이 검사로 걸러지지 않는다. 막지 않으면 브라우저 알림 권한 팝업만 띄우고 토큰 발급에서 실패한다.
+  if (Platform.OS === "web") {
+    return { ok: false, reason: "웹에서는 푸시를 등록하지 않습니다. 실기기 개발 빌드가 필요합니다." };
+  }
+
   if (!Device.isDevice) {
     // 에뮬레이터/시뮬레이터는 실제 푸시 토큰을 받지 못한다.
     return { ok: false, reason: "실기기에서만 푸시를 등록할 수 있습니다." };

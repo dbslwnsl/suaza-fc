@@ -20,8 +20,8 @@ npx expo start
 ```
 
 - 실기기: Expo Go 앱으로 QR 스캔 (Codespaces 에서는 `--tunnel` 필요)
-- 브라우저 확인용: `npx expo start --web` — react-native-web 으로 빠르게 훑어볼 때만 쓴다.
-  배포 대상이 아니다.
+- 브라우저 확인용: `npm run web` — react-native-web 으로 빠르게 훑어볼 때만 쓴다.
+  배포 대상이 아니다. **세팅 절차와 이미 밟은 함정은 [DEV-WEB.md](DEV-WEB.md) 에 정리해 두었다.**
 
 > Codespaces 는 2코어/7GB 라 안드로이드 에뮬레이터는 실용적이지 않다. 실기기를 쓸 것.
 
@@ -40,14 +40,24 @@ src/
 │   ├── _layout.tsx       루트 — SafeArea, 인증 게이트
 │   ├── login.tsx         로그인
 │   └── (app)/            로그인해야 들어오는 영역
-│       ├── _layout.tsx
-│       └── index.tsx     경기 목록
+│       ├── _layout.tsx   하단 탭 5개 — 웹 BottomTabs 와 같은 순서. 팀 컨텍스트 · 푸시 등록
+│       ├── index.tsx     홈
+│       ├── members/      회원&기록
+│       ├── matches/      일정&결과 — 목록 · 등록 · 상세(투표 · 기록 · 포메이션)
+│       ├── board/        게시판
+│       ├── news/         새소식
+│       └── …             설정 · 운영(admin) 등 탭 바에 없는 화면
 ├── lib/
 │   ├── supabase.ts       Supabase 클라이언트
 │   ├── secure-storage.ts 세션 토큰 저장 (Keychain / EncryptedSharedPreferences)
 │   ├── auth.tsx          세션 컨텍스트
 │   ├── teams.ts          팀 조회
-│   └── matches.ts        경기 조회
+│   ├── matches.ts        경기 조회 · 시작/투표잠금 판정 · 자체전 팀명
+│   ├── members.ts        내 프로필 · 포지션/직책 상수
+│   ├── board.ts          공지 조회
+│   ├── attendance.ts     출석 조회 · 투표 · 홈용 집계
+│   ├── datetime.ts       KST 고정 날짜 포맷
+│   └── icons.ts          SVG data URI 아이콘 (탭 · 공지)
 └── global.css            NativeWind 진입점
 ```
 
@@ -144,6 +154,8 @@ npm run android:local -- --check   # 환경만 확인
 
 ## 아직 안 된 것
 
-- 팀 전환 (현재는 소속 첫 번째 팀 고정)
-- 경기 상세 / 출석 / 명단 / 포메이션
-- EAS 빌드 설정 (`eas.json`), TestFlight
+- 팀 전환 (현재는 소속 첫 번째 팀 고정) — 앱에는 쿠키가 없어 currentTeam 저장소부터 필요하다
+- 홈에서 바로 하는 출석 투표 · 참석 쿼터 선택. 홈은 집계와 참석자 명단만 보여주고,
+  투표는 경기 상세에서 한다 (마감은 DB 정책 0056 이 강제한다)
+- 새소식 안읽음 뱃지
+- TestFlight (iOS)
