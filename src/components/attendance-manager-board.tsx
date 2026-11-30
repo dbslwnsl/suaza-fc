@@ -210,6 +210,16 @@ export default function AttendanceManagerBoard({
     m.attending_quarters == null || m.attending_quarters.length >= totalQuarters;
   const full = byStatus.attending.filter(isFull);
   const partial = byStatus.attending.filter((m) => !isFull(m));
+  // 불참 안에서 불참 응답 → 부상 → 장기불참 순으로 모아 배지가 흩어지지 않게 한다.
+  // (sort 는 stable — 같은 묶음 안에서는 부모가 정한 순서 유지)
+  const absentRank = (m: Member) => (m.on_leave ? 2 : m.is_injured ? 1 : 0);
+  const absentSorted = [...byStatus.absent].sort(
+    (a, b) => absentRank(a) - absentRank(b),
+  );
+  const absentInjured = byStatus.absent.filter(
+    (m) => m.is_injured && !m.on_leave,
+  ).length;
+  const absentOnLeave = byStatus.absent.filter((m) => m.on_leave).length;
   return (
     <div className="flex flex-col gap-3">
       {/* 전체 참여 — 참석 드롭 타깃 */}
@@ -255,9 +265,9 @@ export default function AttendanceManagerBoard({
           </span>
           {/* 멤버별 칸: 이름 + 참여 쿼터 세그먼트 바.
               칸을 이름 칩 폭에 맞춰(flex, 고정폭 X) 바가 이름 폭과 동일해진다. */}
-          <div className="flex flex-wrap gap-x-3 gap-y-2.5">
+          <div className={CHIP_GRID_CLS}>
             {partial.map((m) => (
-              <div key={m.id} className="flex flex-col items-center gap-1">
+              <div key={m.id} className="flex flex-col items-center gap-1 min-w-0">
                 <Chip
                   member={m}
                   chipClass="border-green-300 text-suaza-ink"
@@ -288,11 +298,29 @@ export default function AttendanceManagerBoard({
         onDrop={handleDrop}
         readonly={readonly}
         pointerOver={pdrag?.overStatus === "absent"}
+        headerRight={
+          absentInjured + absentOnLeave > 0 ? (
+            <span className="flex items-center gap-2.5 text-[11px] text-suaza-ink-muted">
+              {absentInjured > 0 && (
+                <span className="inline-flex items-center gap-1">
+                  <InjuryBadge inline />
+                  부상 {absentInjured}
+                </span>
+              )}
+              {absentOnLeave > 0 && (
+                <span className="inline-flex items-center gap-1">
+                  <OnLeaveBadge inline />
+                  장기불참 {absentOnLeave}
+                </span>
+              )}
+            </span>
+          ) : undefined
+        }
       >
         {byStatus.absent.length === 0 ? (
           <span className="text-sm text-suaza-ink-faint">—</span>
         ) : (
-          byStatus.absent.map((m) => (
+          absentSorted.map((m) => (
             <Chip
               key={m.id}
               member={m}
@@ -398,6 +426,7 @@ function DropSection({
   onDrop,
   readonly,
   pointerOver = false,
+  headerRight,
   children,
 }: {
   label: string;
@@ -411,6 +440,8 @@ function DropSection({
   readonly?: boolean;
   /** 포인터(터치) 드래그가 이 섹션 위에 올라온 상태 */
   pointerOver?: boolean;
+  /** 헤더 우측 보조 표기 (예: 불참의 부상·장기불참 인원 범례) */
+  headerRight?: React.ReactNode;
   children: React.ReactNode;
 }) {
   const [over, setOver] = useState(false);
@@ -442,19 +473,27 @@ function DropSection({
         dragging ? "border-suaza-border" : "border-transparent"
       } ${highlight ? hoverClass + " bg-blue-50" : ""}`}
     >
-      <span className="self-start inline-flex items-center gap-1.5 text-base font-bold text-suaza-ink">
-        {dotColor && (
-          <span
-            className="shrink-0 w-1.5 h-1.5 rounded-full"
-            style={{ backgroundColor: dotColor }}
-          />
-        )}
-        {label} {count}
-      </span>
-      <div className="flex flex-wrap gap-1 min-h-[20px]">{children}</div>
+      <div className="flex items-center justify-between gap-2">
+        <span className="inline-flex items-center gap-1.5 text-base font-bold text-suaza-ink">
+          {dotColor && (
+            <span
+              className="shrink-0 w-1.5 h-1.5 rounded-full"
+              style={{ backgroundColor: dotColor }}
+            />
+          )}
+          {label} {count}
+        </span>
+        {headerRight}
+      </div>
+      <div className={`${CHIP_GRID_CLS} mt-1 min-h-[24px]`}>{children}</div>
     </div>
   );
 }
+
+// 이름 캡슐 격자 — 모든 캡슐을 같은 폭으로 맞춘다(모바일 약 5칸, 넓은 화면은 자동으로 더 많이).
+// 세로 간격은 캡슐 모서리에 얹히는 부상·장기불참 배지가 윗줄과 닿지 않을 만큼 둔다.
+const CHIP_GRID_CLS =
+  "grid grid-cols-[repeat(auto-fill,minmax(52px,1fr))] gap-x-1.5 gap-y-2";
 
 // 참여 쿼터 세그먼트 바 — 쿼터 선택기와 비슷하게, 참여 쿼터는 초록 채움/그 외 회색.
 // quarters == null 이면 전체 참여(모두 채움).
@@ -490,7 +529,6 @@ function Chip({
   readonly,
   isTouch,
   pointerDrag,
-  compact = false,
   onClick,
 }: {
   member: Member;
@@ -501,8 +539,6 @@ function Chip({
   /** 터치 기기 여부 — 네이티브 draggable 을 끄고 포인터 드래그를 사용 */
   isTouch?: boolean;
   pointerDrag?: PointerDrag;
-  /** true 면 좌우 패딩을 줄여 이름에 딱 맞는 좁은 칩 */
-  compact?: boolean;
   /** 칩 클릭 (드래그가 아닌 탭) — 매니저 쿼터 편집 등. 드래그와 충돌하지 않게 호출부에서 처리. */
   onClick?: () => void;
 }) {
@@ -539,24 +575,33 @@ function Chip({
           : onClick
             ? "cursor-pointer active:cursor-grabbing"
             : "cursor-grab active:cursor-grabbing"
-      } inline-flex items-center ${
-        compact ? "gap-0.5 px-1" : "gap-1 px-2.5"
-      } py-0.5 rounded-full text-xs border bg-white ${
+      } relative flex items-center justify-center w-full h-6 px-0.5 rounded-full text-xs border bg-white ${
         readonly ? "" : "hover:bg-gray-50"
       } ${chipClass} ${muted ? "opacity-80" : ""}`}
     >
-      {member.is_injured && <InjuryBadge />}
-      {member.on_leave && <OnLeaveBadge />}
-      {member.name}
+      {/* 배지는 캡슐 왼쪽 위 모서리에 얹어 캡슐 폭에 영향을 주지 않는다.
+          장기불참이 부상보다 우선(둘 다면 장기불참만 표기). */}
+      {member.on_leave ? (
+        <OnLeaveBadge />
+      ) : member.is_injured ? (
+        <InjuryBadge />
+      ) : null}
+      <span className="truncate">{member.name}</span>
     </span>
   );
 }
 
-// 부상 표기용 빨강 + 배지
-function InjuryBadge() {
+// 캡슐 모서리에 얹는 배지 위치. inline 이면 범례용으로 흐름 안에 그린다.
+const CORNER_BADGE_CLS =
+  "absolute -top-[5px] -left-[3px] ring-[1.5px] ring-suaza-bg";
+
+// 부상 표기용 빨강 + 배지 (사각)
+function InjuryBadge({ inline = false }: { inline?: boolean }) {
   return (
     <span
-      className="shrink-0 inline-flex items-center justify-center w-3.5 h-3.5 rounded-[3px] bg-suaza-accent text-white"
+      className={`shrink-0 inline-flex items-center justify-center w-3.5 h-3.5 rounded-[4px] bg-suaza-accent text-white ${
+        inline ? "" : CORNER_BADGE_CLS
+      }`}
       role="img"
       aria-label="부상"
       title="부상"
@@ -568,16 +613,29 @@ function InjuryBadge() {
   );
 }
 
-// 장기불참 표기용 🚫 배지
-function OnLeaveBadge() {
+// 장기불참 표기용 회색 금지 배지 (원형) — 부상 배지와 모양·밝기로 구분된다.
+function OnLeaveBadge({ inline = false }: { inline?: boolean }) {
   return (
     <span
-      className="shrink-0 inline-flex items-center justify-center w-3.5 h-3.5 text-[12px] leading-none"
+      className={`shrink-0 inline-flex items-center justify-center w-3.5 h-3.5 rounded-full bg-[#4B5563] text-white ${
+        inline ? "" : CORNER_BADGE_CLS
+      }`}
       role="img"
       aria-label="장기불참"
       title="장기불참"
     >
-      🚫
+      <svg
+        viewBox="0 0 24 24"
+        className="w-2.5 h-2.5"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="3"
+        strokeLinecap="round"
+        aria-hidden
+      >
+        <circle cx="12" cy="12" r="8" />
+        <path d="M6.5 6.5l11 11" />
+      </svg>
     </span>
   );
 }
