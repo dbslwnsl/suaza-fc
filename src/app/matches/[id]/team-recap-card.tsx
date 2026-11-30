@@ -11,6 +11,7 @@ import {
 import { DEFAULT_TEAM_COLOR } from "@/lib/matches/helpers";
 import CaptainPicker, { CAPTAIN_CHIP_CLASS } from "./captain-picker";
 import ConditionArrow from "@/components/condition-arrow";
+import { TeamJersey } from "@/components/team-color";
 
 type RecapMember = {
   id: string;
@@ -325,21 +326,11 @@ function TeamColumn({
 
 function JerseyIcon({ color }: { color: string }) {
   return (
-    <svg
-      width="28"
-      height="28"
-      viewBox="0 0 24 24"
-      aria-hidden
-      className="shrink-0 drop-shadow-sm"
-    >
-      <path
-        d="M8.6 3 L4 5.2 L2.2 9 L5.1 10.7 L6.5 9.5 V21 H17.5 V9.5 L18.9 10.7 L21.8 9 L20 5.2 L15.4 3 C15.4 4.5 13.9 5.4 12 5.4 C10.1 5.4 8.6 4.5 8.6 3 Z"
-        fill={color}
-        stroke="rgba(0,0,0,0.28)"
-        strokeWidth="0.9"
-        strokeLinejoin="round"
-      />
-    </svg>
+    <TeamJersey
+      color={color}
+      variant="round"
+      className="w-7 h-7 drop-shadow-sm"
+    />
   );
 }
 

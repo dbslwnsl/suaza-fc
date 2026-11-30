@@ -30,6 +30,7 @@ import { useIntraTeamColors } from "@/components/intra-team-colors";
 import CaptainPicker, { CAPTAIN_CHIP_CLASS } from "./captain-picker";
 import ConditionArrow from "@/components/condition-arrow";
 import { useAttendanceCtx } from "./attendance-vote-panel";
+import { TeamColorSwatch, TeamJersey } from "@/components/team-color";
 
 export type TeamMember = {
   id: string;
@@ -495,23 +496,13 @@ export default function TeamBuilder({
 }
 
 function JerseyIcon({ color }: { color: string }) {
-  // 유니폼 상의(반팔 티셔츠) 실루엣. 흰색/밝은 색도 보이도록 외곽선 추가.
+  // 유니폼 상의(반팔 티셔츠) 실루엣. 흰색/밝은 색도 보이도록 외곽선이 있다.
   return (
-    <svg
-      width="34"
-      height="34"
-      viewBox="0 0 24 24"
-      aria-hidden
-      className="shrink-0 drop-shadow-sm"
-    >
-      <path
-        d="M8.6 3 L4 5.2 L2.2 9 L5.1 10.7 L6.5 9.5 V21 H17.5 V9.5 L18.9 10.7 L21.8 9 L20 5.2 L15.4 3 C15.4 4.5 13.9 5.4 12 5.4 C10.1 5.4 8.6 4.5 8.6 3 Z"
-        fill={color}
-        stroke="rgba(0,0,0,0.28)"
-        strokeWidth="0.9"
-        strokeLinejoin="round"
-      />
-    </svg>
+    <TeamJersey
+      color={color}
+      variant="round"
+      className="w-[34px] h-[34px] drop-shadow-sm"
+    />
   );
 }
 
@@ -761,13 +752,13 @@ function TeamGroup({
                   type="button"
                   onClick={() => onColorChange(c)}
                   aria-label={`${label} 유니폼 색`}
-                  className={`w-5 h-5 rounded-full transition ${
-                    active
-                      ? "ring-2 ring-offset-1 ring-suaza-ink"
-                      : "ring-1 ring-suaza-border hover:scale-110"
+                  aria-pressed={active}
+                  className={`relative w-5 h-5 rounded-full transition ${
+                    active ? "" : "ring-1 ring-suaza-border hover:scale-110"
                   }`}
-                  style={{ backgroundColor: c }}
-                />
+                >
+                  <TeamColorSwatch color={c} selected={active} gap={1} />
+                </button>
               );
             })}
           </div>

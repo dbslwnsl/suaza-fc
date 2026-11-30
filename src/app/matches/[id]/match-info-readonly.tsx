@@ -9,6 +9,7 @@ import {
   type Match,
 } from "@/lib/matches/helpers";
 import { TITLE_LABEL, type MemberTitle } from "@/lib/members/positions";
+import { TeamColorFill, TeamColorText, TeamJersey } from "@/components/team-color";
 
 const WEEKDAY_KO = ["일", "월", "화", "수", "목", "금", "토"];
 
@@ -64,16 +65,6 @@ const STATUS_META: Record<
   canceled: { label: "취소", bg: "#FEF2F2", fg: "#B91C1C", dot: "#EF4444" },
 };
 
-// hex 색상의 밝기 판단 (Rec. 601 luma > 200 이면 밝은 색)
-function isLightHex(hex: string): boolean {
-  const m = hex.match(/^#([0-9A-Fa-f]{6})$/);
-  if (!m) return false;
-  const n = parseInt(m[1], 16);
-  const r = (n >> 16) & 0xff;
-  const g = (n >> 8) & 0xff;
-  const b = n & 0xff;
-  return 0.299 * r + 0.587 * g + 0.114 * b > 200;
-}
 
 /**
  * 종료/취소 경기 — 경기 정보 조회용. 4개 카드(VS / 장소 / 쿼터 구성 / 메모) 구성.
@@ -288,14 +279,13 @@ function TeamCircle({
   name: string;
   color: string;
 }) {
-  const textCls = isLightHex(color) ? "text-suaza-ink" : "text-white";
   return (
     <div className="flex flex-col items-center gap-2">
-      <div
-        className="w-20 h-20 desktop:w-24 desktop:h-24 rounded-full flex items-center justify-center shadow"
-        style={{ backgroundColor: color }}
-      >
-        <span className={`text-3xl font-bold ${textCls}`}>{letter}</span>
+      <div className="relative overflow-hidden w-20 h-20 desktop:w-24 desktop:h-24 rounded-full flex items-center justify-center shadow">
+        <TeamColorFill color={color} />
+        <TeamColorText color={color} className="text-3xl font-bold">
+          {letter}
+        </TeamColorText>
       </div>
       <span className="text-base font-bold text-suaza-ink">{name}</span>
     </div>
@@ -322,16 +312,13 @@ function UsCircle({ uniformColor }: { uniformColor: string }) {
 
 function OpponentCircle({ name, color }: { name: string; color: string }) {
   const trimmed = (name ?? "").trim();
-  const textCls = isLightHex(color) ? "text-suaza-ink" : "text-white";
   return (
     <div className="flex flex-col items-center gap-2">
-      <div
-        className="w-20 h-20 desktop:w-24 desktop:h-24 rounded-full flex items-center justify-center shadow"
-        style={{ backgroundColor: color }}
-      >
-        <span className={`text-3xl font-bold ${textCls}`}>
+      <div className="relative overflow-hidden w-20 h-20 desktop:w-24 desktop:h-24 rounded-full flex items-center justify-center shadow">
+        <TeamColorFill color={color} />
+        <TeamColorText color={color} className="text-3xl font-bold">
           {trimmed.charAt(0) || "?"}
-        </span>
+        </TeamColorText>
       </div>
       <span className="text-base font-bold text-suaza-ink text-center break-all">
         {trimmed || "(상대팀)"}
@@ -342,20 +329,7 @@ function OpponentCircle({ name, color }: { name: string; color: string }) {
 }
 
 function JerseyMini({ color }: { color: string }) {
-  const isLight = isLightHex(color);
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      className="w-5 h-5"
-      fill={color}
-      stroke={isLight ? "#737a8c" : "rgba(0,0,0,0.25)"}
-      strokeWidth={isLight ? 0.6 : 0.4}
-      strokeLinejoin="round"
-      aria-hidden
-    >
-      <path d="M9 3 L6 4 L3 7 L4 10.5 L7 10 L7 21 L17 21 L17 10 L20 10.5 L21 7 L18 4 L15 3 L14 4.5 L12 5 L10 4.5 Z" />
-    </svg>
-  );
+  return <TeamJersey color={color} className="w-5 h-5" />;
 }
 
 function InfoItem({ label, value }: { label: string; value: string }) {

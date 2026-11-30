@@ -6,6 +6,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { TeamColorFill, TeamColorText } from "@/components/team-color";
 
 type IntraColorsContextValue = {
   colorA: string;
@@ -45,17 +46,6 @@ export function useIntraTeamColors(): IntraColorsContextValue | null {
   return useContext(IntraColorsContext);
 }
 
-// hex 색상의 밝기 판단 (page.tsx 의 isLightHex 와 동일 로직)
-function isLightHex(hex: string): boolean {
-  const m = hex.match(/^#([0-9A-Fa-f]{6})$/);
-  if (!m) return false;
-  const n = parseInt(m[1], 16);
-  const r = (n >> 16) & 0xff;
-  const g = (n >> 8) & 0xff;
-  const b = n & 0xff;
-  return 0.299 * r + 0.587 * g + 0.114 * b > 200;
-}
-
 /**
  * 자체전 VSCard 의 A·B 팀 동그라미. Provider 가 있으면 context 색을 즉시 반영,
  * 없으면 서버 prop(fallbackColor) 그대로 표시.
@@ -76,18 +66,16 @@ export function IntraTeamCircle({
       : letter === "A"
         ? ctx.colorA
         : ctx.colorB;
-  const letterTextCls = isLightHex(color) ? "text-suaza-ink" : "text-white";
   return (
     <div className="flex flex-col items-center gap-2">
-      <div
-        className="w-16 h-16 desktop:w-24 desktop:h-24 rounded-full flex items-center justify-center transition-colors"
-        style={{ backgroundColor: color }}
-      >
-        <span
-          className={`text-2xl desktop:text-4xl font-bold ${letterTextCls}`}
+      <div className="relative overflow-hidden w-16 h-16 desktop:w-24 desktop:h-24 rounded-full flex items-center justify-center">
+        <TeamColorFill color={color} />
+        <TeamColorText
+          color={color}
+          className="text-2xl desktop:text-4xl font-bold"
         >
           {letter}
-        </span>
+        </TeamColorText>
       </div>
       <span className="text-sm desktop:text-lg font-bold text-suaza-ink text-center break-keep">
         {subtitle}

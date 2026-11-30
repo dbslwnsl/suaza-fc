@@ -21,6 +21,7 @@ import {
   maxQuartersForDuration,
   type QuarterAction,
 } from "@/lib/matches/helpers";
+import { TeamColorSwatch, TeamJersey } from "@/components/team-color";
 
 type Status = "scheduled" | "in_progress" | "done" | "canceled";
 type MatchType = "vs" | "intra";
@@ -765,19 +766,7 @@ const compactInputCls =
 
 // 상의 유니폼 SVG (단색)
 function Jersey({ color }: { color: string }) {
-  const isLight = isLightColor(color);
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      className="w-full h-full"
-      fill={color}
-      stroke={isLight ? "#737a8c" : "rgba(0,0,0,0.25)"}
-      strokeWidth={isLight ? 0.6 : 0.4}
-      strokeLinejoin="round"
-    >
-      <path d="M9 3 L6 4 L3 7 L4 10.5 L7 10 L7 21 L17 21 L17 10 L20 10.5 L21 7 L18 4 L15 3 L14 4.5 L12 5 L10 4.5 Z" />
-    </svg>
-  );
+  return <TeamJersey color={color} className="w-full h-full" />;
 }
 
 function isLightColor(hex: string): boolean {
@@ -940,27 +929,15 @@ function ColorPickerModal({
               >
                 <div
                   className={`relative w-12 h-12 rounded-full transition ${
-                    selected
-                      ? "ring-2 ring-suaza-ink ring-offset-2"
-                      : "group-hover:scale-110"
-                  } ${lightBg ? "border border-suaza-border" : ""}`}
-                  style={{ backgroundColor: c.hex }}
+                    selected ? "" : "group-hover:scale-110"
+                  } ${lightBg ? "ring-1 ring-suaza-border" : ""}`}
                 >
-                  {selected && (
-                    <svg
-                      className={`absolute inset-0 m-auto w-6 h-6 ${
-                        lightBg ? "text-suaza-ink" : "text-white"
-                      }`}
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="3"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      viewBox="0 0 24 24"
-                    >
-                      <polyline points="20 6 9 17 4 12" />
-                    </svg>
-                  )}
+                  <TeamColorSwatch
+                    color={c.hex}
+                    selected={selected}
+                    gap={2}
+                    check
+                  />
                 </div>
                 <span
                   className={`text-xs ${
