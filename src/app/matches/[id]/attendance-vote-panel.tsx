@@ -500,6 +500,195 @@ function VoteButtons({
   );
 }
 
+// 쿼터 라벨(1-indexed): 준비운동 → "준비", 훈련 → "훈련", 그 외엔 게임 쿼터 번호(NQ).
+function quarterTabLabel(
+  q: number,
+  quarterActions?: (string | null)[] | null,
+): string {
+  const a = quarterActions?.[q - 1] ?? null;
+  if (a === "warmup") return "준비";
+  if (a === "training") return "훈련";
+  let nonGameBefore = 0;
+  for (let i = 0; i < q - 1; i++) {
+    const ai = quarterActions?.[i] ?? null;
+    if (ai === "warmup" || ai === "training") nonGameBefore += 1;
+  }
+  return `${q - nonGameBefore}Q`;
+}
+
+// ───────────────────────────────────────────────────────────
+// 쿼터별 참석 가능 인원 — 쿼터 타일(인원 수)을 누르면 그 쿼터 명단을 포지션별로 표시
+// ───────────────────────────────────────────────────────────
+
+const QUARTER_ROSTER_ORDER: Position[] = ["GK", "DF", "MF", "FW"];
+
+function QuarterAvailability({
+  attending,
+  totalQuarters,
+  quarterActions,
+}: {
+  attending: VotePlayer[];
+  totalQuarters: number;
+  quarterActions?: (string | null)[] | null;
+}) {
+  // 선택된 쿼터(1-indexed). null = 명단 접힘(기본). 선택된 타일을 한 번 더 누르면 접는다.
+  const [selected, setSelected] = useState<number | null>(null);
+  // 쿼터 수가 줄어든 경우 등 범위를 벗어나면 1쿼터로.
+  const sel =
+    selected != null && selected > totalQuarters ? 1 : selected;
+
+  // attending_quarters: null = 전체 쿼터 참여
+  const attends = (p: VotePlayer, q: number) =>
+    p.attending_quarters == null || p.attending_quarters.includes(q);
+
+  const counts = useMemo(
+    () =>
+      Array.from(
+        { length: totalQuarters },
+        (_, i) =>
+          attending.filter(
+            (p) =>
+              p.attending_quarters == null ||
+              p.attending_quarters.includes(i + 1),
+          ).length,
+      ),
+    [attending, totalQuarters],
+  );
+
+  const byName = (a: VotePlayer, b: VotePlayer) =>
+    a.name.localeCompare(b.name, "ko");
+  const present =
+    sel == null ? [] : attending.filter((p) => attends(p, sel)).sort(byName);
+  const missing =
+    sel == null ? [] : attending.filter((p) => !attends(p, sel)).sort(byName);
+
+  const primaryOf = (p: VotePlayer): string => {
+    const primary = p.positions?.[0];
+    return primary && (QUARTER_ROSTER_ORDER as string[]).includes(primary)
+      ? primary
+      : "기타";
+  };
+  const rows = [...QUARTER_ROSTER_ORDER, "기타"]
+    .map((pos) => ({
+      pos,
+      members: present.filter((p) => primaryOf(p) === pos),
+    }))
+    // 포지션 미지정("기타")은 해당자가 있을 때만 표시
+    .filter((r) => r.pos !== "기타" || r.members.length > 0);
+
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex items-baseline justify-between gap-2">
+        <h3 className="text-sm font-bold text-suaza-ink">쿼터별 참석 가능</h3>
+        <span className="text-[11px] text-suaza-ink-muted">
+          쿼터를 누르면 명단
+        </span>
+      </div>
+      <div
+        role="group"
+        aria-label="쿼터 선택"
+        className="grid gap-1.5"
+        style={{
+          gridTemplateColumns: `repeat(${totalQuarters}, minmax(0, 1fr))`,
+        }}
+      >
+        {counts.map((count, i) => {
+          const q = i + 1;
+          const active = q === sel;
+          return (
+            <button
+              key={q}
+              type="button"
+              onClick={() => setSelected(active ? null : q)}
+              aria-pressed={active}
+              aria-expanded={active}
+              className={`h-14 rounded-[10px] border flex flex-col items-center justify-center gap-0.5 transition ${
+                active
+                  ? "bg-suaza-button border-suaza-button text-white"
+                  : "bg-white border-suaza-border text-suaza-ink hover:bg-gray-50"
+              }`}
+            >
+              <span
+                className={`text-[11px] leading-none font-medium ${
+                  active ? "text-white/70" : "text-suaza-ink-muted"
+                }`}
+              >
+                {quarterTabLabel(q, quarterActions)}
+              </span>
+              <span className="text-xl leading-6 font-bold tabular-nums">
+                {count}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      {sel != null && (
+      <div className="rounded-xl border border-suaza-border p-3 flex flex-col gap-2">
+        <div className="flex items-baseline gap-1.5">
+          <span className="text-sm font-bold text-suaza-ink">
+            {quarterTabLabel(sel, quarterActions)}
+          </span>
+          <span className="text-xs text-suaza-ink-muted">
+            참석 가능 {present.length}명
+          </span>
+        </div>
+        <div className="flex flex-col gap-0.5">
+          {rows.map((r) => (
+            <div key={r.pos} className="flex items-start gap-2">
+              <span
+                className="shrink-0 w-10 text-[11px] font-bold leading-6 tabular-nums"
+                style={{
+                  color:
+                    r.pos === "기타"
+                      ? "#9CA3AF"
+                      : POSITION_COLOR[r.pos as Position],
+                }}
+              >
+                {r.pos} {r.members.length}
+              </span>
+              <div className="flex flex-wrap gap-x-2 flex-1 min-w-0">
+                {r.members.length === 0 ? (
+                  <span className="text-xs text-suaza-ink-faint leading-6">
+                    —
+                  </span>
+                ) : (
+                  r.members.map((m) => (
+                    <span
+                      key={m.id}
+                      className="text-xs text-suaza-ink leading-6"
+                    >
+                      {m.name}
+                    </span>
+                  ))
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+        {missing.length > 0 && (
+          <div className="flex items-start gap-2 border-t border-suaza-divider pt-2">
+            <span className="shrink-0 w-10 text-[11px] font-bold leading-5 text-suaza-ink-muted tabular-nums">
+              빠짐 {missing.length}
+            </span>
+            <div className="flex flex-wrap gap-x-2 flex-1 min-w-0">
+              {missing.map((m) => (
+                <span
+                  key={m.id}
+                  className="text-xs text-suaza-ink-muted leading-5"
+                >
+                  {m.name}
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+      )}
+    </div>
+  );
+}
+
 // ───────────────────────────────────────────────────────────
 // 쿼터 선택기 (참석 응답 시에만 노출)
 // ───────────────────────────────────────────────────────────
@@ -521,18 +710,7 @@ function QuarterPicker({
   // null = 전체 참여. 특정 쿼터를 누르면 그 쿼터만 토글(비활성화).
   const isAttending = (q: number) => selected === null || selected.includes(q);
 
-  // 라벨: 준비운동 → "준비", 훈련 → "훈련", 그 외엔 게임 쿼터 번호(NQ).
-  const label = (q: number) => {
-    const a = quarterActions?.[q - 1] ?? null;
-    if (a === "warmup") return "준비";
-    if (a === "training") return "훈련";
-    let nonGameBefore = 0;
-    for (let i = 0; i < q - 1; i++) {
-      const ai = quarterActions?.[i] ?? null;
-      if (ai === "warmup" || ai === "training") nonGameBefore += 1;
-    }
-    return `${q - nonGameBefore}Q`;
-  };
+  const label = (q: number) => quarterTabLabel(q, quarterActions);
 
   // 연속 구간(시작~끝) 선택 — 가운데 빈칸이 생기지 않는다.
   // - 구간 밖을 누르면 그쪽 경계를 눌린 쿼터까지 확장
@@ -757,6 +935,15 @@ export function AttendanceCardVote({
         <StatCount label="미정" value={counts.undecided} color="#9CA3AF" />
         <StatCount label="미투표" value={counts.nonVoters} color="#D1D5DB" />
       </div>
+
+      {/* 쿼터별 참석 가능 인원 — 참석자가 있고 쿼터가 2개 이상일 때만 */}
+      {totalQuarters > 1 && groups.attending.length > 0 && (
+        <QuarterAvailability
+          attending={groups.attending}
+          totalQuarters={totalQuarters}
+          quarterActions={quarterActions}
+        />
+      )}
 
       {/* 모든 회원이 동일한 보드 뷰를 본다. 매니저·감독만 드래그앤드롭으로 변경 가능하고,
           일반 회원은 같은 레이아웃을 보기 전용(readonly)으로 본다.
