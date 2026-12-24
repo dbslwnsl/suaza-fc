@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { getTeamAccess } from "@/lib/team/access";
 import { createClient } from "@/lib/supabase/server";
 import { deletePost, updatePost } from "@/lib/board/actions";
 import {
@@ -120,14 +121,16 @@ export default async function PostDetailPage({
   const p = post as unknown as Post;
   const isAuthor = p.author_id === user.id;
   const myRole = me?.role ?? "player";
-  const isManager = myRole === "manager";
+  // 비활성 팀의 일반 회원은 읽기 전용 — 수정/삭제 UI 숨김.
+  const { canWrite } = await getTeamAccess();
+  const isManager = canWrite && myRole === "manager";
   const myTitle = me?.title ?? "player";
   const myName = (me as { name?: string | null } | null)?.name ?? null;
   const myAvatarUrl =
     (me as { avatar_url?: string | null } | null)?.avatar_url ?? null;
   // 타인 글 수정/삭제는 회장(president)만 가능. 그 외(감독 포함)는 본인 글만.
   const isPresident = myTitle === "president";
-  const canEdit = isAuthor || isPresident;
+  const canEdit = canWrite && (isAuthor || isPresident);
   const editing = edit === "1" && canEdit;
   const comments: Comment[] = (
     (commentsRaw ?? []) as unknown as Omit<

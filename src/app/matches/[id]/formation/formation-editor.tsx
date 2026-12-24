@@ -12,6 +12,7 @@ import {
 import { createPortal } from "react-dom";
 import Image from "next/image";
 import { saveFormation } from "@/lib/formations/actions";
+import { useCanWrite } from "@/components/team-access";
 import {
   incrementStatForPlayer,
   incrementQuarterStatForPlayer,
@@ -428,7 +429,10 @@ export default function FormationEditor({
   const [myCondition, setMyConditionLocal] = useState<number>(
     () => members.find((m) => m.id === myUserId)?.condition ?? 3,
   );
+  // 비활성 팀(읽기 전용)에서는 본인 컨디션도 바꿀 수 없다.
+  const canWrite = useCanWrite();
   const cycleMyCondition = () => {
+    if (!canWrite) return;
     const next = myCondition >= 5 ? 1 : myCondition + 1;
     setMyConditionLocal(next);
     startTransition(() => setMyCondition(matchId, next));
@@ -3557,6 +3561,8 @@ function CoachCommentModal({
   /** 읽기 전용 — 입력/수정/삭제 UI 비표시. 일반 회원이 본인 카드에서 자기 코멘트 열람할 때. */
   readonly?: boolean;
 }) {
+  // 비활성 팀(읽기 전용)에서는 본인 코멘트도 수정/삭제 불가.
+  const canWrite = useCanWrite();
   const [content, setContent] = useState("");
   const [comments, setComments] = useState<CoachCommentRow[]>([]);
   const [loading, setLoading] = useState(false);
@@ -3746,7 +3752,7 @@ function CoachCommentModal({
                         <p className="text-sm text-suaza-ink whitespace-pre-wrap break-words">
                           {c.content}
                         </p>
-                        {isMine && (
+                        {isMine && canWrite && (
                           <div className="flex justify-end gap-1.5 -mt-0.5">
                             <button
                               type="button"

@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { addStatDefinition } from "@/lib/stats/actions";
 import StatList from "./stat-list";
+import { getTeamAccess } from "@/lib/team/access";
 
 type StatDef = {
   key: string;
@@ -28,7 +29,8 @@ export default async function StatSettingsPage({
     .eq("id", user.id)
     .single();
   // 회장·감독(manager)만 수정 가능. 그 외 회원은 읽기 전용으로 열람.
-  const canEdit = me?.role === "manager";
+  // 비활성 팀은 (앱 관리자 외) 모두 읽기 전용.
+  const canEdit = me?.role === "manager" && (await getTeamAccess()).canWrite;
 
   const { data: defs, error: defsError } = await supabase
     .from("stat_definitions")

@@ -16,6 +16,8 @@ export default async function SettingsPage() {
     { href: "/settings/notifications", label: "알림 설정", color: "#3B82F6" },
     // 기록 항목 관리: 모두 열람, 수정은 회장·감독만 (페이지 내부에서 분기)
     { href: "/settings/stats", label: "기록 항목 관리", color: "#33BD73" },
+    // 팀 상태: 모두 열람, 변경은 앱 관리자만 (페이지 내부에서 분기)
+    { href: "/settings/team", label: "팀 상태", color: "#8C94A6" },
   ];
 
   return (

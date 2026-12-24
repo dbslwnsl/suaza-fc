@@ -9,6 +9,7 @@ import {
   toggleCoachCommentLike,
   updateCoachComment,
 } from "./actions";
+import { useCanWrite, writeOnly } from "@/components/team-access";
 import {
   TITLE_LABEL,
   TITLE_BADGE,
@@ -704,10 +705,13 @@ function LikeButton({
   showLabel?: boolean;
   onToggle: () => void;
 }) {
+  // 비활성 팀(읽기 전용)에서는 좋아요 수만 보여주고 누를 수 없다.
+  const canWrite = useCanWrite();
   return (
     <button
       type="button"
       onClick={onToggle}
+      disabled={!canWrite}
       aria-pressed={liked}
       aria-label="좋아요"
       className={`inline-flex items-center gap-1.5 text-[12px] font-bold transition ${
@@ -823,7 +827,7 @@ function LikersSheet({
   );
 }
 
-function EditDeleteMenu({
+function EditDeleteMenuImpl({
   onEdit,
   onDelete,
 }: {
@@ -1134,3 +1138,6 @@ function MatchSelect({
     </>
   );
 }
+
+// 비활성 팀(읽기 전용)에서는 작성·수정·삭제 UI 를 렌더하지 않는다.
+const EditDeleteMenu = writeOnly(EditDeleteMenuImpl);

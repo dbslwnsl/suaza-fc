@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { getTeamAccess } from "@/lib/team/access";
 import { createClient } from "@/lib/supabase/server";
 import FormationEditor from "./formation-editor";
 import {
@@ -179,21 +180,29 @@ export default async function FormationEmbed({ matchId }: { matchId: string }) {
 
   if (!match) notFound();
 
+  // 비활성 팀의 일반 회원은 읽기 전용 — 편집 권한을 모두 끈다.
+  const { canWrite } = await getTeamAccess();
   const isFullStaff =
-    me?.role === "manager" ||
-    me?.title === "president" ||
-    me?.title === "head_coach";
-  const isCoach = me?.role === "coach" || me?.title === "coach";
+    canWrite &&
+    (me?.role === "manager" ||
+      me?.title === "president" ||
+      me?.title === "head_coach");
+  const isCoach = canWrite && (me?.role === "coach" || me?.title === "coach");
   // 감독·코치 코멘트 작성 가능 여부 — title 기준 head_coach/coach 만 (회장 제외)
   const canWriteCoachComment =
-    me?.title === "head_coach" || me?.title === "coach";
+    canWrite && (me?.title === "head_coach" || me?.title === "coach");
   const teamACaptain = (match.team_a_captain as string | null) ?? null;
   const teamBCaptain = (match.team_b_captain as string | null) ?? null;
   const captainIds = [teamACaptain, teamBCaptain].filter(
     (x): x is string => !!x,
   );
-  const myCaptainTeam: "A" | "B" | null =
-    teamACaptain === user.id ? "A" : teamBCaptain === user.id ? "B" : null;
+  const myCaptainTeam: "A" | "B" | null = !canWrite
+    ? null
+    : teamACaptain === user.id
+      ? "A"
+      : teamBCaptain === user.id
+        ? "B"
+        : null;
   const f = formation as FormationRow | null;
   const totalQuarters =
     (match.total_quarters as number | null) ?? DEFAULT_TOTAL_QUARTERS;

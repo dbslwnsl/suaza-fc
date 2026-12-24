@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useState, useTransition } from "react";
 import { createPortal } from "react-dom";
 import { togglePostLike } from "@/lib/board/actions";
+import { useCanWrite } from "@/components/team-access";
 import { displayMemberName } from "@/lib/members/name";
 
 export type Liker = { id: string; name: string; avatar_url?: string | null };
@@ -30,8 +31,11 @@ export default function PostActions({
   const [count, setCount] = useState(initialLikes);
   const [, startTransition] = useTransition();
   const [copied, setCopied] = useState(false);
+  // 비활성 팀(읽기 전용)에서는 좋아요 수만 보여주고 누를 수 없다.
+  const canWrite = useCanWrite();
 
   const toggleLike = () => {
+    if (!canWrite) return;
     const next = !liked;
     // 낙관적 반영
     setLiked(next);
@@ -68,6 +72,7 @@ export default function PostActions({
       <button
         type="button"
         onClick={toggleLike}
+        disabled={!canWrite}
         aria-pressed={liked}
         aria-label="좋아요"
         className={`inline-flex h-7 items-center gap-1.5 px-3 rounded-full text-[12px] font-medium border transition ${

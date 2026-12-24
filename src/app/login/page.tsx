@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import LoginForm from "./login-form";
+import { getTeamAccess } from "@/lib/team/access";
 
 export default async function LoginPage({
   searchParams,
@@ -8,6 +9,8 @@ export default async function LoginPage({
   searchParams: Promise<{ error?: string; message?: string }>;
 }) {
   const { error, message } = await searchParams;
+  // 비활성 팀은 신규 가입을 받지 않는다 — 가입 링크 대신 안내 문구.
+  const teamInactive = (await getTeamAccess()).status === "inactive";
 
   return (
     <main className="flex-1 flex flex-col bg-white px-7 py-8">
@@ -46,10 +49,18 @@ export default async function LoginPage({
 
         {/* Footer */}
         <div className="mt-auto flex items-center justify-center gap-1 text-[14px] pt-10 pb-2">
-          <span className="text-[#8E8E93]">계정이 없으신가요?</span>
-          <Link href="/signup" className="text-[#2563EB] font-bold">
-            계정 만들기
-          </Link>
+          {teamInactive ? (
+            <span className="text-[#8E8E93] text-center">
+              활동이 종료된 팀입니다. 기존 회원만 로그인해 기록을 볼 수 있어요.
+            </span>
+          ) : (
+            <>
+              <span className="text-[#8E8E93]">계정이 없으신가요?</span>
+              <Link href="/signup" className="text-[#2563EB] font-bold">
+                계정 만들기
+              </Link>
+            </>
+          )}
         </div>
       </div>
     </main>

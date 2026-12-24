@@ -36,6 +36,7 @@ import {
   type Match,
 } from "@/lib/matches/helpers";
 import { fetchWeatherDebug, failureMessage } from "@/lib/weather";
+import { getTeamAccess } from "@/lib/team/access";
 import { TeamColorFill, TeamColorText, TeamJersey } from "@/components/team-color";
 
 export default async function MatchDetailPage({
@@ -293,7 +294,11 @@ export default async function MatchDetailPage({
   const myAttendingQuarters = myAtt?.attending_quarters ?? null;
 
   const m = match as Match;
-  const isStaff = me?.role === "manager" || me?.role === "coach";
+  // 비활성 팀의 일반 회원은 읽기 전용 — 관리·투표·댓글 작성 UI 를 모두 잠근다.
+  const { canWrite } = await getTeamAccess();
+  const isStaff =
+    canWrite && (me?.role === "manager" || me?.role === "coach");
+  const isManagerRole = canWrite && me?.role === "manager";
   const editing = edit === "1" && isStaff;
   const totalMembers = (allMembers ?? []).length;
 
@@ -525,9 +530,11 @@ export default async function MatchDetailPage({
                     deadlineStr={deadlineStr}
                     voteClosed={voteClosed}
                     deadlinePassed={deadlinePassed}
-                    locked={isAttendanceVoteLocked(m)}
+                    locked={isAttendanceVoteLocked(m) || !canWrite}
                     lockedMessage={
-                      isStarted
+                      !canWrite
+                        ? "🔒 비활성 팀은 출석 투표를 변경할 수 없습니다"
+                        : isStarted
                         ? "🔒 경기 시작 후에는 출석 투표를 변경할 수 없습니다"
                         : voteClosed
                           ? "🔒 출석 투표가 종료되었습니다"
@@ -562,9 +569,10 @@ export default async function MatchDetailPage({
                     teamBCaptain={m.team_b_captain}
                     readonly={!isStaff}
                     canAddMercenary={
-                      isStaff ||
-                      user.id === m.team_a_captain ||
-                      user.id === m.team_b_captain
+                      canWrite &&
+                      (isStaff ||
+                        user.id === m.team_a_captain ||
+                        user.id === m.team_b_captain)
                     }
                     notes={m.notes}
                   />
@@ -644,7 +652,7 @@ export default async function MatchDetailPage({
                       (me as { avatar_url?: string | null } | null)
                         ?.avatar_url ?? null
                     }
-                    isManager={me?.role === "manager"}
+                    isManager={isManagerRole}
                     scrollableOnDesktop
                   />
                 </div>
@@ -659,7 +667,7 @@ export default async function MatchDetailPage({
                       (me as { avatar_url?: string | null } | null)
                         ?.avatar_url ?? null
                     }
-                    isManager={me?.role === "manager"}
+                    isManager={isManagerRole}
                   />
                 </div>
               )}

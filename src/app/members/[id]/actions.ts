@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { teamLockError } from "@/lib/team/access";
 import {
   notifyCoachComment,
   notifyCoachCommentReply,
@@ -243,6 +244,10 @@ export async function setMemberStatus(
   if (!canManage && user.id !== profileId) {
     return { ok: false, error: "권한이 없습니다" };
   }
+
+  // 아래는 service_role 로 써서 DB 잠금 트리거를 우회한다 — 여기서 직접 막는다.
+  const lockError = await teamLockError();
+  if (lockError) return { ok: false, error: lockError };
 
   const admin = createAdminClient();
 

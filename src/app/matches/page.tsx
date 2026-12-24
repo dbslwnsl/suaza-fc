@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { getTeamAccess } from "@/lib/team/access";
 import { createClient } from "@/lib/supabase/server";
 import { getTeamName, type Match } from "@/lib/matches/helpers";
 import { fetchWeather } from "@/lib/weather";
@@ -30,11 +31,14 @@ export default async function MatchesPage({
     supabase.from("profiles").select("role, title").eq("id", user.id).single(),
   ]);
 
+  // 비활성 팀의 일반 회원은 읽기 전용 — 경기 추가 등 관리 UI 숨김.
+  const { canWrite } = await getTeamAccess();
   const isStaff =
-    me?.role === "manager" ||
-    me?.role === "coach" ||
-    me?.title === "president" ||
-    me?.title === "head_coach";
+    canWrite &&
+    (me?.role === "manager" ||
+      me?.role === "coach" ||
+      me?.title === "president" ||
+      me?.title === "head_coach");
   const all = (matches ?? []) as Match[];
 
   const live = all

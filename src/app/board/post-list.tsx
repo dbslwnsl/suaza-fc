@@ -12,6 +12,7 @@ import {
   type PostCategory,
 } from "@/lib/board/helpers";
 import { fetchBoardPosts } from "@/lib/board/actions";
+import { useCanWrite } from "@/components/team-access";
 import { type Comment } from "./[id]/comment-section";
 import { type Liker } from "./[id]/post-actions";
 
@@ -50,6 +51,8 @@ export default function PostList({
   initialPosts: ListPost[];
   initialHasMore: boolean;
 }) {
+  // 비활성 팀(읽기 전용)에서는 새 글 버튼을 숨긴다.
+  const canWrite = useCanWrite();
   const [filter, setFilter] = useState<Filter>("ALL");
   const [posts, setPosts] = useState<ListPost[]>(initialPosts);
   const [hasMore, setHasMore] = useState(initialHasMore);
@@ -146,14 +149,16 @@ export default function PostList({
             onClick={() => applyFilter(c)}
           />
         ))}
-        <Link
-          href="/board/new"
-          aria-label="새 글 작성"
-          title="새 글 작성"
-          className="shrink-0 inline-flex items-center justify-center px-2 desktop:px-3 py-0.5 desktop:py-1 rounded-full bg-suaza-ink text-white text-xs desktop:text-sm font-medium whitespace-nowrap hover:opacity-90 transition"
-        >
-          +새글
-        </Link>
+        {canWrite && (
+          <Link
+            href="/board/new"
+            aria-label="새 글 작성"
+            title="새 글 작성"
+            className="shrink-0 inline-flex items-center justify-center px-2 desktop:px-3 py-0.5 desktop:py-1 rounded-full bg-suaza-ink text-white text-xs desktop:text-sm font-medium whitespace-nowrap hover:opacity-90 transition"
+          >
+            +새글
+          </Link>
+        )}
       </div>
 
       {posts.length === 0 && !loading ? (

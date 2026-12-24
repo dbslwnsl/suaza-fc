@@ -1,6 +1,7 @@
 // 주의: 이 모듈은 서버 전용(web-push + service_role 사용). 클라이언트에서 import 금지.
 import webpush from "web-push";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { canWriteOrDefault } from "@/lib/team/access";
 
 export type PushPayload = {
   title: string;
@@ -46,6 +47,8 @@ async function sendToRows(rows: SubscriptionRow[], payload: PushPayload) {
     return;
   }
   if (rows.length === 0) return;
+  // 비활성 팀의 일반 회원 요청은 DB 가 쓰기를 거부한다 — 실패한 쓰기에 대한 푸시를 보내지 않는다.
+  if (!(await canWriteOrDefault())) return;
   const admin = createAdminClient();
   const body = JSON.stringify({
     title: payload.title,

@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { getTeamAccess } from "@/lib/team/access";
 import { createAdminClient } from "@/lib/supabase/admin";
 import {
   type MemberTitle,
@@ -159,18 +160,23 @@ export default async function MemberDetailPage({
       profileEmail = null;
     }
   }
-  const isManager = me?.role === "manager";
+  // 비활성 팀의 일반 회원은 읽기 전용 — 본인 프로필 포함 모든 편집 UI 를 끈다.
+  const { canWrite } = await getTeamAccess();
+  const isManager = canWrite && me?.role === "manager";
   // 프로필 편집은 본인만. 다른 회원은 동일 레이아웃의 읽기 전용.
-  const canEdit = isSelf;
+  const canEdit = canWrite && isSelf;
   // 단, 회장(president)·감독(head_coach)·매니저는 타인의 부상/장기불참만 변경 가능.
   const canEditOthersStatus =
-    isManager ||
-    (me?.title ?? "player") === "president" ||
-    (me?.title ?? "player") === "head_coach";
+    canWrite &&
+    (isManager ||
+      (me?.title ?? "player") === "president" ||
+      (me?.title ?? "player") === "head_coach");
   // 가입 직후 첫 프로필 입력 단계 — 본인 + 아직 프로필 미완성.
   // 이때는 기록/코멘트 없이 입력 전용 화면("프로필 입력")으로 보여준다.
   const isProfileSetup =
-    isSelf && !(profile as { profile_completed?: boolean }).profile_completed;
+    canWrite &&
+    isSelf &&
+    !(profile as { profile_completed?: boolean }).profile_completed;
   const positions = (profile.positions ?? []) as Position[];
   const title = (profile.title ?? "player") as MemberTitle;
 
@@ -179,7 +185,7 @@ export default async function MemberDetailPage({
   // 회원 삭제 권한 — 매니저(회장 포함)만. 감독(head_coach)은 매니저 권한이 있어도 삭제는 제외.
   const canDeleteMembers = isManager && myTitle !== "head_coach";
   // 직책 부여 권한 — 회장(president)만.
-  const canAssignTitles = myTitle === "president";
+  const canAssignTitles = canWrite && myTitle === "president";
   const isCoachingStaff = myTitle === "head_coach" || myTitle === "coach";
   const showCoachComments = isCoachingStaff || isSelf;
 
@@ -440,7 +446,7 @@ export default async function MemberDetailPage({
             myName={me?.name ?? null}
             myTitle={myTitle}
             myAvatarUrl={me?.avatar_url ?? null}
-            canWrite={showCoachComments}
+            canWrite={showCoachComments && canWrite}
             isCoachingStaff={isCoachingStaff}
             viewerIsSelf={isSelf}
           />

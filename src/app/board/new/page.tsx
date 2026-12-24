@@ -1,7 +1,9 @@
 import { createClient } from "@/lib/supabase/server";
 import { createPost } from "@/lib/board/actions";
 import { DEFAULT_CATEGORY } from "@/lib/board/helpers";
+import { redirect } from "next/navigation";
 import PostFields from "../post-fields";
+import { getTeamAccess, TEAM_LOCKED_MESSAGE } from "@/lib/team/access";
 
 export default async function NewPostPage({
   searchParams,
@@ -15,6 +17,10 @@ export default async function NewPostPage({
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return null;
+
+  if (!(await getTeamAccess()).canWrite) {
+    redirect(`/board?error=${encodeURIComponent(TEAM_LOCKED_MESSAGE)}`);
+  }
 
   const { data: me } = await supabase
     .from("profiles")

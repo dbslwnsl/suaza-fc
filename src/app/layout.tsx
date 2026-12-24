@@ -3,7 +3,9 @@ import { Inter, Noto_Sans_KR } from "next/font/google";
 import "./globals.css";
 import BottomTabs from "@/components/bottom-tabs";
 import DevRoleSwitcher from "@/components/dev-role-switcher";
+import { TeamAccessProvider } from "@/components/team-access";
 import { createClient } from "@/lib/supabase/server";
+import { getTeamAccess } from "@/lib/team/access";
 
 const notoSansKR = Noto_Sans_KR({
   variable: "--font-noto-sans-kr",
@@ -73,6 +75,10 @@ export default async function RootLayout({
     newsBadge = count ?? 0;
   }
 
+  // 팀 상태 — 비활성 팀이면 상단 배너 표시 + 쓰기 UI 숨김(클라이언트 컴포넌트는 context 로 판정).
+  const teamAccess = await getTeamAccess();
+  const teamInactive = teamAccess.status === "inactive";
+
   // 개발 전용 직책 전환기 — NEXT_PUBLIC_DEV_TOOLS=1 일 때만, 로그인 상태에서 표시.
   const devTools = process.env.NEXT_PUBLIC_DEV_TOOLS === "1";
   let devTitle: string | null = null;
@@ -91,7 +97,24 @@ export default async function RootLayout({
       className={`${notoSansKR.variable} ${inter.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
-        {children}
+        <TeamAccessProvider
+          inactive={teamInactive}
+          canWrite={teamAccess.canWrite}
+        >
+          {user && teamInactive && (
+            <div
+              role="status"
+              className="bg-gray-100 border-b border-suaza-border px-4 py-2 text-center text-xs text-gray-600"
+            >
+              <span className="font-bold">비활성 팀</span>
+              <span className="mx-1.5">·</span>
+              {teamAccess.canWrite
+                ? "관리자 계정으로만 수정할 수 있습니다"
+                : "활동이 종료되어 기록 열람만 가능합니다"}
+            </div>
+          )}
+          {children}
+        </TeamAccessProvider>
         <BottomTabs newsBadge={newsBadge} />
         {devTools && devTitle && <DevRoleSwitcher current={devTitle} />}
       </body>

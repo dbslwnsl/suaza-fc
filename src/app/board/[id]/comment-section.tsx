@@ -18,6 +18,7 @@ import {
 } from "@/lib/members/positions";
 import { type Liker } from "./post-actions";
 import { useScrollToHash } from "@/lib/use-scroll-to-hash";
+import { useCanWrite, writeOnly } from "@/components/team-access";
 
 export type Comment = {
   id: string;
@@ -410,7 +411,7 @@ function RoleBadge({ title }: { title: MemberTitle }) {
   );
 }
 
-function ReplyToggle({
+function ReplyToggleImpl({
   replying,
   count,
   onClick,
@@ -466,8 +467,11 @@ function CommentLike({
   const [liked, setLiked] = useState(initialLiked);
   const [count, setCount] = useState(initialCount);
   const [, startTransition] = useTransition();
+  // 비활성 팀(읽기 전용)에서는 좋아요 수만 보여주고 누를 수 없다.
+  const canWrite = useCanWrite();
 
   const toggle = () => {
+    if (!canWrite) return;
     const next = !liked;
     setLiked(next);
     setCount((c) => Math.max(0, c + (next ? 1 : -1)));
@@ -478,6 +482,7 @@ function CommentLike({
     <button
       type="button"
       onClick={toggle}
+      disabled={!canWrite}
       aria-pressed={liked}
       aria-label="좋아요"
       className={`inline-flex items-center gap-1.5 text-[12px] font-bold transition ${
@@ -583,7 +588,7 @@ function LikersSheet({
   );
 }
 
-function EditDeleteMenu({
+function EditDeleteMenuImpl({
   postId,
   commentId,
   canEdit,
@@ -682,7 +687,7 @@ function EditForm({
 }
 
 // 답글 입력 — 내 아바타 + 한 줄 입력 + 등록
-function ReplyComposer({
+function ReplyComposerImpl({
   postId,
   parentId,
   myName,
@@ -734,7 +739,7 @@ function ReplyComposer({
 }
 
 // 새 최상위 댓글 작성
-function NewCommentForm({ postId }: { postId: string }) {
+function NewCommentFormImpl({ postId }: { postId: string }) {
   const [value, setValue] = useState("");
   const [, startTransition] = useTransition();
   return (
@@ -768,3 +773,9 @@ function NewCommentForm({ postId }: { postId: string }) {
     </form>
   );
 }
+
+// 비활성 팀(읽기 전용)에서는 작성·수정·삭제 UI 를 렌더하지 않는다.
+const ReplyToggle = writeOnly(ReplyToggleImpl);
+const EditDeleteMenu = writeOnly(EditDeleteMenuImpl);
+const ReplyComposer = writeOnly(ReplyComposerImpl);
+const NewCommentForm = writeOnly(NewCommentFormImpl);

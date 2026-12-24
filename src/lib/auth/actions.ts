@@ -10,6 +10,7 @@ import {
   type PreferredFoot,
 } from "@/lib/members/positions";
 import { isValidEmail, validatePassword } from "./validation";
+import { getTeamAccess } from "@/lib/team/access";
 
 export async function login(formData: FormData) {
   const email = String(formData.get("email") ?? "");
@@ -42,7 +43,8 @@ export async function login(formData: FormData) {
       );
     }
     // 프로필 미완성 시 본인 프로필 수정 페이지로 강제 이동
-    if (!profile?.profile_completed) {
+    // (비활성 팀은 프로필을 저장할 수 없으므로 건너뛴다)
+    if (!profile?.profile_completed && (await getTeamAccess()).canWrite) {
       revalidatePath("/", "layout");
       redirect(
         `/members/${userId}?message=${encodeURIComponent(
@@ -57,6 +59,13 @@ export async function login(formData: FormData) {
 }
 
 export async function signup(formData: FormData) {
+  // 비활성 팀은 신규 가입을 받지 않는다.
+  if ((await getTeamAccess()).status === "inactive") {
+    redirect(
+      `/login?error=${encodeURIComponent("활동이 종료된 팀이라 새로 가입할 수 없습니다")}`,
+    );
+  }
+
   // 1단계: 계정 기본 정보
   const email = String(formData.get("email") ?? "").trim();
   const password = String(formData.get("password") ?? "");

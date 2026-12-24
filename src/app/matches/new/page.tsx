@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import NewMatchForm from "./new-match-form";
+import { getTeamAccess, TEAM_LOCKED_MESSAGE } from "@/lib/team/access";
 
 export default async function NewMatchPage({
   searchParams,
@@ -14,6 +15,10 @@ export default async function NewMatchPage({
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return null;
+
+  if (!(await getTeamAccess()).canWrite) {
+    redirect(`/matches?error=${encodeURIComponent(TEAM_LOCKED_MESSAGE)}`);
+  }
 
   const { data: me } = await supabase
     .from("profiles")

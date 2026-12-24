@@ -11,6 +11,7 @@ import {
 } from "@/lib/matches/actions";
 import { formatPostDate } from "@/lib/board/helpers";
 import { useScrollToHash } from "@/lib/use-scroll-to-hash";
+import { useCanWrite, writeOnly } from "@/components/team-access";
 import {
   TITLE_LABEL,
   TITLE_BADGE,
@@ -169,6 +170,8 @@ export default function MatchCommentSection({
     });
   };
 
+  const canWrite = useCanWrite();
+
   return (
     <section
       className={`flex flex-col gap-4 desktop:bg-white desktop:rounded-2xl desktop:shadow-[0_8px_32px_0_rgba(0,0,0,0.06)] desktop:p-8 ${
@@ -190,7 +193,7 @@ export default function MatchCommentSection({
             scrollableOnDesktop ? "desktop:flex-1 desktop:min-h-0" : ""
           }`}
         >
-          첫 댓글을 남겨보세요
+          {canWrite ? "첫 댓글을 남겨보세요" : "아직 댓글이 없습니다"}
         </p>
       ) : (
         <ul
@@ -570,7 +573,7 @@ function RoleBadge({ title }: { title: MemberTitle }) {
   );
 }
 
-function ReplyToggle({
+function ReplyToggleImpl({
   replying,
   count,
   onClick,
@@ -620,10 +623,13 @@ function LikeButton({
   showLabel?: boolean;
   onToggle: () => void;
 }) {
+  // 비활성 팀(읽기 전용)에서는 좋아요 수만 보여주고 누를 수 없다.
+  const canWrite = useCanWrite();
   return (
     <button
       type="button"
       onClick={onToggle}
+      disabled={!canWrite}
       aria-pressed={liked}
       aria-label="좋아요"
       className={`inline-flex items-center gap-1.5 text-[12px] font-bold transition ${
@@ -729,7 +735,7 @@ function LikersSheet({
   );
 }
 
-function EditDeleteMenu({
+function EditDeleteMenuImpl({
   canEdit,
   canDelete,
   onEdit,
@@ -817,7 +823,7 @@ function EditForm({
 }
 
 // 답글 입력 — 내 아바타 + 한 줄 입력 + 등록
-function ReplyComposer({
+function ReplyComposerImpl({
   myName,
   myAvatarUrl,
   onSubmit,
@@ -858,7 +864,7 @@ function ReplyComposer({
 }
 
 // 새 최상위 댓글 작성
-function NewCommentForm({ onSubmit }: { onSubmit: (content: string) => void }) {
+function NewCommentFormImpl({ onSubmit }: { onSubmit: (content: string) => void }) {
   const [value, setValue] = useState("");
   return (
     <form
@@ -888,3 +894,9 @@ function NewCommentForm({ onSubmit }: { onSubmit: (content: string) => void }) {
     </form>
   );
 }
+
+// 비활성 팀(읽기 전용)에서는 작성·수정·삭제 UI 를 렌더하지 않는다.
+const ReplyToggle = writeOnly(ReplyToggleImpl);
+const EditDeleteMenu = writeOnly(EditDeleteMenuImpl);
+const ReplyComposer = writeOnly(ReplyComposerImpl);
+const NewCommentForm = writeOnly(NewCommentFormImpl);

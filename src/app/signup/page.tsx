@@ -1,5 +1,7 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import SignupForm from "./signup-form";
+import { getTeamAccess } from "@/lib/team/access";
 
 export default async function SignupPage({
   searchParams,
@@ -13,6 +15,13 @@ export default async function SignupPage({
 }) {
   const { error, message, completed, email } = await searchParams;
   const isCompleted = completed === "1";
+
+  // 비활성 팀은 신규 가입을 받지 않는다.
+  if ((await getTeamAccess()).status === "inactive") {
+    redirect(
+      `/login?error=${encodeURIComponent("활동이 종료된 팀이라 새로 가입할 수 없습니다")}`,
+    );
+  }
 
   return (
     <main className="flex-1 flex items-center justify-center bg-white sm:bg-suaza-bg px-6 py-8 sm:py-[80px]">

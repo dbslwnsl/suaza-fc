@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { approveSignup } from "@/lib/auth/signup-approval";
+import { getTeamAccess, TEAM_LOCKED_MESSAGE } from "@/lib/team/access";
 
 type Candidate = {
   id: string;
@@ -37,6 +38,10 @@ export default async function AdminSignupsPage({
     .single();
   if (me?.title !== "president") {
     redirect("/?error=권한이 없습니다");
+  }
+  // 비활성 팀은 신규 가입 승인도 잠긴다.
+  if (!(await getTeamAccess()).canWrite) {
+    redirect(`/?error=${encodeURIComponent(TEAM_LOCKED_MESSAGE)}`);
   }
 
   // 승인 대기 중인 신규 가입자 (approved_at = NULL, 본인 제외)

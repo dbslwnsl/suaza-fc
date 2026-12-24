@@ -22,6 +22,7 @@ import NoticeCard from "./notice-card";
 import { type PostCategory } from "@/lib/board/helpers";
 import { AttendanceVote } from "./matches/[id]/page";
 import { computeSeasonKings } from "@/lib/stats/kings";
+import { getTeamAccess } from "@/lib/team/access";
 
 type NoticeRow = {
   id: string;
@@ -56,6 +57,9 @@ export default async function Home() {
 
   // 시각이 지난 경기 자동 진행/완료 처리 (조회 전)
   await supabase.rpc("auto_progress_due_matches");
+
+  // 비활성 팀의 일반 회원은 읽기 전용 — 출석 투표·관리 UI 를 잠근다.
+  const { canWrite } = await getTeamAccess();
 
   // 출석 마감 판정용 현재 시각 — 서버 컴포넌트라 요청당 1회 실행이라 안전.
   // (react-hooks/purity 는 클라이언트 재렌더를 가정한 규칙이라 여기선 예외 처리)
@@ -457,10 +461,13 @@ export default async function Home() {
               myAttendingQuarters={myAttendingQuarters}
               byStatus={byStatus}
               nonVoters={nonVoters}
-              isManager={profile?.role === "manager"}
+              isManager={canWrite && profile?.role === "manager"}
               totalQuarters={upcoming.total_quarters ?? 4}
               quarterActions={upcoming.quarter_actions ?? null}
-              locked={upcomingLocked}
+              locked={upcomingLocked || !canWrite}
+              {...(!canWrite
+                ? { lockedMessage: "🔒 비활성 팀은 출석 투표를 변경할 수 없습니다" }
+                : {})}
             />
           </section>
         )}

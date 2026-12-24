@@ -1,6 +1,7 @@
 // 주의: 서버 전용 (admin/service_role 사용). 클라이언트에서 import 금지.
 // 인앱 알림(새소식) 수신함에 표시할 알림을 수신자별로 기록한다.
 import { createAdminClient } from "@/lib/supabase/admin";
+import { canWriteOrDefault } from "@/lib/team/access";
 
 export type NotificationType =
   | "new_post"
@@ -33,6 +34,8 @@ export async function recordForUsers(
     console.log(`[notif][dev] DEV_TOOLS=1 — 인앱 알림 기록 생략: ${type}`);
     return;
   }
+  // 비활성 팀의 일반 회원 요청은 DB 가 쓰기를 거부한다 — 실패한 쓰기에 대한 알림을 남기지 않는다.
+  if (!(await canWriteOrDefault())) return;
   const ids = [...new Set(userIds.filter(Boolean))];
   if (ids.length === 0) return;
   const admin = createAdminClient();
