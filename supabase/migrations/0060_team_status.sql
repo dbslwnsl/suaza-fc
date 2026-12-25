@@ -1,5 +1,5 @@
 -- ============================================================
--- 0049: 팀 상태(active / inactive) + 비활성 팀 쓰기 잠금
+-- 0060: 팀 상태(active / inactive) + 비활성 팀 쓰기 잠금
 --
 -- - public.teams: 팀 자체의 상태를 가진다. 지금은 팀이 하나(SUAZA FC)지만,
 --   이후 다른 팀을 추가할 것을 고려해 "팀" 을 독립된 행으로 둔다.
@@ -38,6 +38,14 @@ create table if not exists public.teams (
   status_changed_by uuid references public.profiles(id) on delete set null,
   created_at        timestamptz not null default now()
 );
+
+-- 멀티팀 작업(react/dev 브랜치의 0049_teams ~ 0054)이 먼저 적용된 DB 에는
+-- teams 가 이미 있어 위 create table 이 건너뛰어진다. 그 경우 빠진 컬럼만 보탠다.
+-- (그쪽 teams.status 는 text 'pending' | 'active' — 여기에 'inactive' 값이 추가되는 셈.)
+alter table public.teams
+  add column if not exists status text not null default 'active',
+  add column if not exists status_changed_at timestamptz,
+  add column if not exists status_changed_by uuid references public.profiles(id) on delete set null;
 
 comment on table public.teams is
   '팀. status = inactive 면 팀 내 데이터는 읽기 전용(앱 관리자 제외).';

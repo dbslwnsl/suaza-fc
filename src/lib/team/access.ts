@@ -13,7 +13,7 @@ export type TeamAccess = {
   canWrite: boolean;
 };
 
-/** DB 잠금 트리거(0049)가 내는 메시지와 동일하게 유지할 것. */
+/** DB 잠금 트리거(0060)가 내는 메시지와 동일하게 유지할 것. */
 export const TEAM_LOCKED_MESSAGE = "비활성화된 팀은 수정할 수 없습니다";
 
 export const TEAM_STATUS_LABEL: Record<TeamStatus, string> = {
@@ -24,10 +24,10 @@ export const TEAM_STATUS_LABEL: Record<TeamStatus, string> = {
 /**
  * 팀 상태 + 현재 사용자의 쓰기 가능 여부. 요청당 1회만 조회(cache).
  *
- * 실제 잠금은 DB(0049 의 트리거·정책)가 강제한다. 이 값은 화면에서 쓰기 UI 를
+ * 실제 잠금은 DB(0060 의 트리거·정책)가 강제한다. 이 값은 화면에서 쓰기 UI 를
  * 숨기고, service_role 로 RLS 를 우회하는 서버 코드를 막는 데 쓴다.
  *
- * 마이그레이션 0049 미적용 환경(teams 테이블/is_admin 컬럼 없음)에서는
+ * 마이그레이션 0060 미적용 환경(teams 테이블/is_admin 컬럼 없음)에서는
  * 조회가 실패하므로 "활성 팀" 으로 취급한다.
  */
 export const getTeamAccess = cache(async (): Promise<TeamAccess> => {
