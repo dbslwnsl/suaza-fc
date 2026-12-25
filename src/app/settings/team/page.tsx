@@ -1,8 +1,9 @@
+import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getTeamAccess, TEAM_STATUS_LABEL } from "@/lib/team/access";
 import TeamStatusButton from "./team-status-button";
 
-// 팀 상태 — 모든 회원이 열람, 변경은 앱 관리자(profiles.is_admin)만.
+// 팀 상태 — 앱 관리자(profiles.is_admin) 전용 화면. 일반 회원은 설정으로 돌려보낸다.
 export default async function TeamSettingsPage({
   searchParams,
 }: {
@@ -17,6 +18,7 @@ export default async function TeamSettingsPage({
   if (!user) return null;
 
   const access = await getTeamAccess();
+  if (!access.isAdmin) redirect("/settings");
   const inactive = access.status === "inactive";
 
   return (
@@ -60,13 +62,7 @@ export default async function TeamSettingsPage({
             : "활동 중인 팀입니다. 팀을 비활성화하면 관리자를 제외한 모든 회원에게 읽기 전용으로 바뀌고, 신규 가입도 닫힙니다."}
         </p>
 
-        {access.isAdmin ? (
-          <TeamStatusButton current={access.status} teamName={access.teamName} />
-        ) : (
-          <p className="text-xs text-suaza-ink-faint">
-            팀 상태는 관리자만 변경할 수 있습니다.
-          </p>
-        )}
+        <TeamStatusButton current={access.status} teamName={access.teamName} />
       </div>
     </main>
   );

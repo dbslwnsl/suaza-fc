@@ -75,7 +75,7 @@ export default async function RootLayout({
     newsBadge = count ?? 0;
   }
 
-  // 팀 상태 — 비활성 팀이면 상단 배너 표시 + 쓰기 UI 숨김(클라이언트 컴포넌트는 context 로 판정).
+  // 팀 상태 — 비활성 팀이면 쓰기 UI 숨김(클라이언트 컴포넌트는 context 로 판정).
   const teamAccess = await getTeamAccess();
   const teamInactive = teamAccess.status === "inactive";
 
@@ -101,18 +101,6 @@ export default async function RootLayout({
           inactive={teamInactive}
           canWrite={teamAccess.canWrite}
         >
-          {user && teamInactive && (
-            <div
-              role="status"
-              className="bg-gray-100 border-b border-suaza-border px-4 py-2 text-center text-xs text-gray-600"
-            >
-              <span className="font-bold">비활성 팀</span>
-              <span className="mx-1.5">·</span>
-              {teamAccess.canWrite
-                ? "관리자 계정으로만 수정할 수 있습니다"
-                : "활동이 종료되어 기록 열람만 가능합니다"}
-            </div>
-          )}
           {children}
         </TeamAccessProvider>
         <BottomTabs newsBadge={newsBadge} />

@@ -533,7 +533,7 @@ export default async function MatchDetailPage({
                     locked={isAttendanceVoteLocked(m) || !canWrite}
                     lockedMessage={
                       !canWrite
-                        ? "🔒 비활성 팀은 출석 투표를 변경할 수 없습니다"
+                        ? "🔒 출석 투표를 변경할 수 없습니다"
                         : isStarted
                         ? "🔒 경기 시작 후에는 출석 투표를 변경할 수 없습니다"
                         : voteClosed

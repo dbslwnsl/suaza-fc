@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
+import { getTeamAccess } from "@/lib/team/access";
 
 // 설정 메뉴 — 새소식 리스트와 동일 스타일(좌측 색 세로바 + 구분선, 카드 없음).
 // 알림 설정은 모두에게, 기록 항목 관리는 감독(manager)에게만 노출한다.
@@ -16,9 +17,11 @@ export default async function SettingsPage() {
     { href: "/settings/notifications", label: "알림 설정", color: "#3B82F6" },
     // 기록 항목 관리: 모두 열람, 수정은 회장·감독만 (페이지 내부에서 분기)
     { href: "/settings/stats", label: "기록 항목 관리", color: "#33BD73" },
-    // 팀 상태: 모두 열람, 변경은 앱 관리자만 (페이지 내부에서 분기)
-    { href: "/settings/team", label: "팀 상태", color: "#8C94A6" },
   ];
+  // 팀 상태: 앱 관리자에게만 노출 (일반 회원에게는 팀 상태를 따로 알리지 않는다)
+  if ((await getTeamAccess()).isAdmin) {
+    menu.push({ href: "/settings/team", label: "팀 상태", color: "#8C94A6" });
+  }
 
   return (
     <main className="flex-1 bg-white sm:bg-suaza-bg px-6 sm:px-8 py-8 sm:py-12">

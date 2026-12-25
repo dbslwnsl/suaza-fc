@@ -19,9 +19,7 @@ export async function setTeamStatus(next: TeamStatus) {
 
   const access = await getTeamAccess();
   if (!access.isAdmin || !access.teamId) {
-    redirect(
-      `/settings/team?error=${encodeURIComponent("팀 상태는 관리자만 변경할 수 있습니다")}`,
-    );
+    redirect("/settings");
   }
 
   const { data, error } = await supabase

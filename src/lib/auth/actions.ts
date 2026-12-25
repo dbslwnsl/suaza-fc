@@ -61,9 +61,7 @@ export async function login(formData: FormData) {
 export async function signup(formData: FormData) {
   // 비활성 팀은 신규 가입을 받지 않는다.
   if ((await getTeamAccess()).status === "inactive") {
-    redirect(
-      `/login?error=${encodeURIComponent("활동이 종료된 팀이라 새로 가입할 수 없습니다")}`,
-    );
+    redirect("/login");
   }
 
   // 1단계: 계정 기본 정보

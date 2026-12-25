@@ -16,11 +16,9 @@ export default async function SignupPage({
   const { error, message, completed, email } = await searchParams;
   const isCompleted = completed === "1";
 
-  // 비활성 팀은 신규 가입을 받지 않는다.
+  // 비활성 팀은 신규 가입을 받지 않는다 (안내 없이 로그인 화면으로).
   if ((await getTeamAccess()).status === "inactive") {
-    redirect(
-      `/login?error=${encodeURIComponent("활동이 종료된 팀이라 새로 가입할 수 없습니다")}`,
-    );
+    redirect("/login");
   }
 
   return (

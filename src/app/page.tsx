@@ -466,7 +466,7 @@ export default async function Home() {
               quarterActions={upcoming.quarter_actions ?? null}
               locked={upcomingLocked || !canWrite}
               {...(!canWrite
-                ? { lockedMessage: "🔒 비활성 팀은 출석 투표를 변경할 수 없습니다" }
+                ? { lockedMessage: "🔒 출석 투표를 변경할 수 없습니다" }
                 : {})}
             />
           </section>
