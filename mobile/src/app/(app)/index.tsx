@@ -41,6 +41,7 @@ import {
   TITLE_LABEL,
   type MyProfile,
 } from "@/lib/members";
+import { supabase } from "@/lib/supabase";
 import { useTeam } from "@/lib/team-context";
 
 export default function HomeScreen() {
@@ -176,23 +177,48 @@ export default function HomeScreen() {
           >
             <Text className="text-[13px] text-suaza-ink-muted">설정</Text>
           </Pressable>
+          {/* 세션이 사라지면 _layout 의 AuthGate 가 로그인 화면으로 넘긴다. */}
+          <Pressable
+            onPress={() => supabase.auth.signOut()}
+            hitSlop={8}
+            className="px-3 py-1.5 rounded-lg border border-suaza-border"
+          >
+            <Text className="text-[13px] text-suaza-accent">로그아웃</Text>
+          </Pressable>
         </View>
 
         {!team ? (
-          <Pressable
-            onPress={() => router.push("/join-team" as never)}
-            className="p-4 rounded-2xl border border-suaza-border"
-          >
-            <Text className="text-[15px] font-bold text-suaza-ink">
-              소속된 팀이 없습니다
-            </Text>
-            <Text className="text-[13px] text-suaza-ink-muted mt-1">
-              팀에 가입 신청하면 회장 승인 후 이용할 수 있습니다.
-            </Text>
-            <Text className="text-[13px] font-bold text-[#2563EB] mt-2">
-              팀 찾아보기 ›
-            </Text>
-          </Pressable>
+          <>
+            <Pressable
+              onPress={() => router.push("/join-team" as never)}
+              className="p-4 rounded-2xl border border-suaza-border"
+            >
+              <Text className="text-[15px] font-bold text-suaza-ink">
+                소속된 팀이 없습니다
+              </Text>
+              <Text className="text-[13px] text-suaza-ink-muted mt-1">
+                팀에 가입 신청하면 회장 승인 후 이용할 수 있습니다.
+              </Text>
+              <Text className="text-[13px] font-bold text-[#2563EB] mt-2">
+                팀 찾아보기 ›
+              </Text>
+            </Pressable>
+            <Pressable
+              onPress={() => router.push("/create-team" as never)}
+              className="p-4 rounded-2xl border border-suaza-border"
+            >
+              <Text className="text-[15px] font-bold text-suaza-ink">
+                새 팀을 만들고 싶으신가요?
+              </Text>
+              <Text className="text-[13px] text-suaza-ink-muted mt-1">
+                팀 생성을 신청하면 운영자 승인 후 이용할 수 있습니다. 신청자는
+                회장이 됩니다.
+              </Text>
+              <Text className="text-[13px] font-bold text-[#2563EB] mt-2">
+                팀 만들기 ›
+              </Text>
+            </Pressable>
+          </>
         ) : (
           <>
             {/* 내 프로필 */}

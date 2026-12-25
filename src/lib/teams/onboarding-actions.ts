@@ -8,6 +8,7 @@ import {
   notifyTeamCreateRequest,
 } from "@/lib/push/triggers";
 import { getMyTeams } from "./context";
+import { checkEmblemFile, EMBLEM_EXT_BY_MIME } from "./emblem-rules";
 
 type Result = { ok: boolean; error?: string };
 
@@ -101,12 +102,19 @@ function slugify(name: string): string {
  * 새 팀 생성 신청 — 팀은 pending 으로 만들어지고, 플랫폼 관리자 승인 후 시작.
  * 반환 { ok: true } = 신청 접수(기존 회원 — 화면에서 안내 표시).
  * 신규 가입자(다른 소속 없음)는 승인 대기 화면으로 리다이렉트.
+ *
+ * 팀 이미지(emblem)는 필수다. 이미지를 먼저 올리고, 성공해야 팀을 만든다 —
+ * 이미지 없는 팀이 만들어지지 않게 하기 위해서다.
  */
 export async function createTeam(
-  name: string,
-  region: string,
-  description: string,
+  formData: FormData,
 ): Promise<{ ok: boolean; error?: string } | never> {
+  const name = String(formData.get("name") ?? "");
+  const region = String(formData.get("region") ?? "");
+  const description = String(formData.get("description") ?? "");
+  const emblem = formData.get("emblem");
+  const file = emblem instanceof File ? emblem : null;
+
   const trimmed = name.trim();
   if (!trimmed) return { ok: false, error: "팀 이름을 입력해 주세요" };
   if (trimmed.length > 20)
@@ -115,12 +123,32 @@ export async function createTeam(
     return { ok: false, error: "활동 지역은 30자 이내로 입력해 주세요" };
   if (description.trim().length > 100)
     return { ok: false, error: "팀 소개는 100자 이내로 입력해 주세요" };
+  const emblemInvalid = checkEmblemFile(file);
+  if (emblemInvalid || !file) {
+    return { ok: false, error: emblemInvalid ?? "팀 이미지를 선택해 주세요" };
+  }
 
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) redirect("/login");
+
+  // 스토리지 정책상 본인(uid) 폴더에만 업로드 가능 — 경로만 팀 엠블럼용으로 구분.
+  const ext = EMBLEM_EXT_BY_MIME[file.type] ?? "jpg";
+  const emblemPath = `${user.id}/team-emblem-${Date.now()}.${ext}`;
+  const { error: uploadError } = await supabase.storage
+    .from("avatars")
+    .upload(emblemPath, file, { contentType: file.type, upsert: false });
+  if (uploadError) {
+    return {
+      ok: false,
+      error: `팀 이미지를 올리지 못했습니다: ${uploadError.message}`,
+    };
+  }
+  const {
+    data: { publicUrl: emblemUrl },
+  } = supabase.storage.from("avatars").getPublicUrl(emblemPath);
 
   const { data: teamId, error } = await supabase.rpc("create_team_with_owner", {
     p_name: trimmed,
@@ -130,6 +158,16 @@ export async function createTeam(
   });
   if (error || !teamId) {
     return { ok: false, error: error?.message ?? "팀 생성 신청에 실패했습니다" };
+  }
+
+  // 생성자는 방금 그 팀의 매니저(회장)가 됐으므로 teams_update 를 통과한다.
+  // 여기서 실패해도 팀은 이미 신청됐다 — 되돌리지 않고 기록만 남긴다.
+  const { error: emblemError } = await supabase
+    .from("teams")
+    .update({ emblem_url: emblemUrl })
+    .eq("id", teamId);
+  if (emblemError) {
+    console.error("[teams] 팀 이미지 연결 실패", emblemError);
   }
 
   // 플랫폼 관리자에게 승인 요청 알림
