@@ -9,7 +9,7 @@ import {
   PREFERRED_FEET,
   type PreferredFoot,
 } from "@/lib/members/positions";
-import { isValidEmail, validatePassword } from "./validation";
+import { checkBirthDate, isValidEmail, validatePassword } from "./validation";
 
 /**
  * 로그인/가입 폼의 intent(hidden input) — 인증 완료 후 이어갈 목적지.
@@ -79,7 +79,7 @@ export async function signup(formData: FormData) {
   const intent = readIntent(formData);
   const intentQS = intent ? `&intent=${intent}` : "";
 
-  // 2단계: 프로필 (등번호·생년월일·포지션·주발·별명)
+  // 프로필 (별명·생년월일·활동 지역·포지션·주발)
   const validPos = new Set<string>(POSITIONS);
   const positions = formData
     .getAll("positions")
@@ -87,9 +87,9 @@ export async function signup(formData: FormData) {
     .filter((p) => validPos.has(p))
     .filter((p, i, arr) => arr.indexOf(p) === i)
     .slice(0, 2);
-  const jerseyRaw = String(formData.get("jersey_number") ?? "").trim();
   const birthRaw = String(formData.get("birth_date") ?? "").trim();
   const nickname = String(formData.get("nickname") ?? "").trim().slice(0, 6);
+  const region = String(formData.get("region") ?? "").trim().slice(0, 30);
   const footRaw = String(formData.get("preferred_foot") ?? "");
   const preferred_foot = (PREFERRED_FEET as readonly string[]).includes(footRaw)
     ? (footRaw as PreferredFoot)
@@ -98,6 +98,13 @@ export async function signup(formData: FormData) {
   // 1단계 검증
   if (!name) {
     redirect(`/signup?error=${encodeURIComponent("이름을 입력해 주세요")}${intentQS}`);
+  }
+  if (!isValidEmail(email)) {
+    redirect(
+      `/signup?error=${encodeURIComponent(
+        "이메일 형식이 올바르지 않습니다. 예: name@example.com",
+      )}${intentQS}`,
+    );
   }
   if (!validatePassword(password).valid) {
     redirect(
@@ -112,12 +119,10 @@ export async function signup(formData: FormData) {
   if (!terms || !privacy) {
     redirect(`/signup?error=${encodeURIComponent("필수 약관에 동의해 주세요")}${intentQS}`);
   }
-  // 2단계(프로필) 검증 — 모두 채워야 최종 가입
-  if (!jerseyRaw) {
-    redirect(`/signup?error=${encodeURIComponent("등번호를 입력해 주세요")}${intentQS}`);
-  }
-  if (!birthRaw) {
-    redirect(`/signup?error=${encodeURIComponent("생년월일을 입력해 주세요")}${intentQS}`);
+  // 프로필 검증 — 모두 채워야 최종 가입
+  const birthInvalid = checkBirthDate(birthRaw);
+  if (birthInvalid) {
+    redirect(`/signup?error=${encodeURIComponent(birthInvalid)}${intentQS}`);
   }
   if (positions.length === 0) {
     redirect(`/signup?error=${encodeURIComponent("주포지션을 선택해 주세요")}${intentQS}`);
@@ -176,8 +181,9 @@ export async function signup(formData: FormData) {
         name,
         nickname: nickname || null,
         positions,
-        jersey_number: Number(jerseyRaw),
         birth_date: birthRaw,
+        // 선택 항목 — 입력했을 때만 보낸다.
+        ...(region ? { region } : {}),
         preferred_foot,
         profile_completed: true,
       })

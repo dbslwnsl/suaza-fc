@@ -11,13 +11,11 @@ import {
   View,
 } from "react-native";
 
+import { PositionPicker } from "@/components/position-picker";
 import { Card, ErrorBanner, Header, Loading, Screen } from "@/components/screen";
 import {
   FOOT_LABEL,
   getMyProfile,
-  POSITION_COLOR,
-  POSITION_LABEL,
-  POSITIONS,
   PREFERRED_FEET,
   TITLE_LABEL,
   updateMyProfile,
@@ -73,16 +71,6 @@ export default function SettingsScreen() {
   useEffect(() => {
     load().finally(() => setLoading(false));
   }, [load]);
-
-  /** 탭하면 [주, 부] 순서로 최대 2개까지 토글된다. 웹과 같은 규칙. */
-  function togglePosition(p: string) {
-    setSaved(false);
-    setPositions((cur) => {
-      if (cur.includes(p)) return cur.filter((x) => x !== p);
-      if (cur.length >= 2) return [cur[1], p];
-      return [...cur, p];
-    });
-  }
 
   async function onSave() {
     if (saving) return;
@@ -229,45 +217,14 @@ export default function SettingsScreen() {
                 className="h-11 px-3 rounded-xl bg-suaza-bg border border-suaza-border text-[15px] text-suaza-ink"
               />
 
-              <Text className="text-[13px] text-suaza-ink-muted mb-1.5 mt-4">
-                포지션{"  "}
-                <Text className="text-[12px] text-suaza-ink-faint">
-                  최대 2개 · 먼저 고른 쪽이 주포지션
-                </Text>
-              </Text>
-              <View className="flex-row gap-2">
-                {POSITIONS.map((p) => {
-                  const idx = positions.indexOf(p);
-                  const on = idx >= 0;
-                  return (
-                    <Pressable
-                      key={p}
-                      onPress={() => togglePosition(p)}
-                      className={
-                        "flex-1 h-11 rounded-xl items-center justify-center border " +
-                        (on ? "border-transparent" : "bg-white border-suaza-border")
-                      }
-                      style={on ? { backgroundColor: POSITION_COLOR[p] } : undefined}
-                    >
-                      <Text
-                        className={
-                          "text-[13px] font-bold " +
-                          (on ? "text-white" : "text-suaza-ink-muted")
-                        }
-                      >
-                        {p}
-                        {idx === 0 ? " ●" : ""}
-                      </Text>
-                      <Text
-                        className={
-                          "text-[10px] " + (on ? "text-white" : "text-suaza-ink-faint")
-                        }
-                      >
-                        {POSITION_LABEL[p]}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
+              <View className="mt-4">
+                <PositionPicker
+                  value={positions}
+                  onChange={(next) => {
+                    setSaved(false);
+                    setPositions(next);
+                  }}
+                />
               </View>
 
               <Text className="text-[13px] text-suaza-ink-muted mb-1.5 mt-4">주발</Text>

@@ -12,14 +12,13 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { isValidEmail, validatePassword } from "@/lib/auth-validation";
 import {
-  FOOT_LABEL,
-  POSITION_COLOR,
-  POSITION_LABEL,
-  POSITIONS,
-  PREFERRED_FEET,
-} from "@/lib/profiles";
+  checkBirthDate,
+  isValidEmail,
+  validatePassword,
+} from "@/lib/auth-validation";
+import { PositionPicker } from "@/components/position-picker";
+import { FOOT_LABEL, PREFERRED_FEET } from "@/lib/profiles";
 import { supabase } from "@/lib/supabase";
 
 /**
@@ -35,16 +34,18 @@ export default function SignupScreen() {
 
   // 1단계
   const [email, setEmail] = useState("");
+  // 입력란을 벗어난 뒤에만 형식 오류를 보여 준다. 치는 도중에는 조용히 둔다.
+  const [emailTouched, setEmailTouched] = useState(false);
   const [password, setPassword] = useState("");
   const [passwordConfirm, setPasswordConfirm] = useState("");
   const [name, setName] = useState("");
+  const [nickname, setNickname] = useState("");
+  const [birth, setBirth] = useState("");
   const [terms, setTerms] = useState(false);
   const [privacy, setPrivacy] = useState(false);
 
   // 2단계
-  const [jersey, setJersey] = useState("");
-  const [birth, setBirth] = useState("");
-  const [nickname, setNickname] = useState("");
+  const [region, setRegion] = useState("");
   const [positions, setPositions] = useState<string[]>([]);
   const [foot, setFoot] = useState<string | null>(null);
 
@@ -52,26 +53,24 @@ export default function SignupScreen() {
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
 
+  const emailError =
+    emailTouched && email.trim() && !isValidEmail(email)
+      ? "이메일 형식이 올바르지 않습니다. 예: name@example.com"
+      : null;
   const pwCheck = validatePassword(password);
-
-  function togglePosition(p: string) {
-    setPositions((cur) => {
-      if (cur.includes(p)) return cur.filter((x) => x !== p);
-      if (cur.length >= 2) return [cur[1], p];
-      return [...cur, p];
-    });
-  }
+  // 8자리를 다 쳤을 때만 바로 알려 준다. 입력 도중에는 조용히 둔다.
+  const birthError = birth.length === 10 ? checkBirthDate(birth) : null;
 
   function validate(): string | null {
-    if (!isValidEmail(email)) return "이메일 형식이 올바르지 않습니다.";
+    if (!isValidEmail(email))
+      return "이메일 형식이 올바르지 않습니다. 예: name@example.com";
     if (!name.trim()) return "이름을 입력해 주세요.";
+    const birthInvalid = checkBirthDate(birth);
+    if (birthInvalid) return birthInvalid;
     if (!pwCheck.valid)
       return "비밀번호는 영문·숫자·특수문자 조합 8자 이상이어야 합니다.";
     if (password !== passwordConfirm) return "비밀번호가 일치하지 않습니다.";
     if (!terms || !privacy) return "필수 약관에 동의해 주세요.";
-    if (!jersey.trim()) return "등번호를 입력해 주세요.";
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(birth.trim()))
-      return "생년월일을 YYYY-MM-DD 형식으로 입력해 주세요.";
     if (positions.length === 0) return "주포지션을 선택해 주세요.";
     if (!foot) return "주발을 선택해 주세요.";
     return null;
@@ -124,8 +123,9 @@ export default function SignupScreen() {
             name: name.trim(),
             nickname: nickname.trim().slice(0, 6) || null,
             positions,
-            jersey_number: Number(jersey.trim()),
-            birth_date: birth.trim(),
+            birth_date: birth,
+            // 선택 항목 — 입력했을 때만 보낸다.
+            ...(region.trim() ? { region: region.trim() } : {}),
             preferred_foot: foot,
             profile_completed: true,
           })
@@ -187,14 +187,29 @@ export default function SignupScreen() {
           <Field label="이메일">
             <TextInput
               value={email}
-              onChangeText={setEmail}
+              onChangeText={(v) => {
+                setEmail(v);
+                setEmailTouched(false);
+              }}
+              onBlur={() => setEmailTouched(true)}
               placeholder="your@email.com"
               placeholderTextColor="#B0B0B5"
               autoCapitalize="none"
               keyboardType="email-address"
               inputMode="email"
-              className="h-[52px] px-4 rounded-xl bg-white border border-[#E5E5EA] text-[15px] text-suaza-ink"
+              className={
+                "h-[52px] px-4 rounded-xl bg-white border text-[15px] text-suaza-ink " +
+                (emailError ? "border-suaza-accent" : "border-[#E5E5EA]")
+              }
             />
+            {emailError && (
+              <Text className="text-[12px] text-suaza-accent mt-1.5 ml-1">
+                {emailError}
+              </Text>
+            )}
+            <Text className="text-[12px] text-suaza-ink-faint mt-1.5 ml-1">
+              로그인할 때 이 이메일을 아이디로 사용합니다
+            </Text>
           </Field>
 
           <Field label="이름">
@@ -205,6 +220,38 @@ export default function SignupScreen() {
               placeholderTextColor="#B0B0B5"
               className="h-[52px] px-4 rounded-xl bg-white border border-[#E5E5EA] text-[15px] text-suaza-ink"
             />
+          </Field>
+
+          <Field label="별명 (선택)">
+            <TextInput
+              value={nickname}
+              onChangeText={setNickname}
+              placeholder="최대 6자"
+              placeholderTextColor="#B0B0B5"
+              maxLength={6}
+              className="h-[52px] px-4 rounded-xl bg-white border border-[#E5E5EA] text-[15px] text-suaza-ink"
+            />
+          </Field>
+
+          <Field label="생년월일">
+            <TextInput
+              value={birth}
+              onChangeText={(v) => setBirth(formatBirth(v))}
+              placeholder="숫자 8자리 (예: 19870126)"
+              placeholderTextColor="#B0B0B5"
+              keyboardType="number-pad"
+              inputMode="numeric"
+              maxLength={10}
+              className={
+                "h-[52px] px-4 rounded-xl bg-white border text-[15px] text-suaza-ink " +
+                (birthError ? "border-suaza-accent" : "border-[#E5E5EA]")
+              }
+            />
+            {birthError && (
+              <Text className="text-[12px] text-suaza-accent mt-1.5 ml-1">
+                {birthError}
+              </Text>
+            )}
           </Field>
 
           <Field label="비밀번호">
@@ -246,75 +293,18 @@ export default function SignupScreen() {
 
           <View className="h-px bg-suaza-divider" />
 
-          <Field label="등번호">
+          <Field label="활동 지역 (선택)">
             <TextInput
-              value={jersey}
-              onChangeText={(v) => setJersey(v.replace(/[^0-9]/g, ""))}
-              placeholder="예: 7"
+              value={region}
+              onChangeText={setRegion}
+              placeholder="예: 수원"
               placeholderTextColor="#B0B0B5"
-              keyboardType="number-pad"
+              maxLength={30}
               className="h-[52px] px-4 rounded-xl bg-white border border-[#E5E5EA] text-[15px] text-suaza-ink"
             />
           </Field>
 
-          <Field label="생년월일">
-            <TextInput
-              value={birth}
-              onChangeText={setBirth}
-              placeholder="YYYY-MM-DD"
-              placeholderTextColor="#B0B0B5"
-              keyboardType="numbers-and-punctuation"
-              className="h-[52px] px-4 rounded-xl bg-white border border-[#E5E5EA] text-[15px] text-suaza-ink"
-            />
-          </Field>
-
-          <Field label="별명 (선택)">
-            <TextInput
-              value={nickname}
-              onChangeText={setNickname}
-              placeholder="최대 6자"
-              placeholderTextColor="#B0B0B5"
-              maxLength={6}
-              className="h-[52px] px-4 rounded-xl bg-white border border-[#E5E5EA] text-[15px] text-suaza-ink"
-            />
-          </Field>
-
-          <Field label="포지션 — 먼저 고른 쪽이 주포지션">
-            <View className="flex-row gap-2">
-              {POSITIONS.map((p) => {
-                const idx = positions.indexOf(p);
-                const on = idx >= 0;
-                return (
-                  <Pressable
-                    key={p}
-                    onPress={() => togglePosition(p)}
-                    className={
-                      "flex-1 h-12 rounded-xl items-center justify-center border " +
-                      (on ? "border-transparent" : "bg-white border-suaza-border")
-                    }
-                    style={on ? { backgroundColor: POSITION_COLOR[p] } : undefined}
-                  >
-                    <Text
-                      className={
-                        "text-[13px] font-bold " +
-                        (on ? "text-white" : "text-suaza-ink-muted")
-                      }
-                    >
-                      {p}
-                      {idx === 0 ? " ●" : ""}
-                    </Text>
-                    <Text
-                      className={
-                        "text-[10px] " + (on ? "text-white" : "text-suaza-ink-faint")
-                      }
-                    >
-                      {POSITION_LABEL[p]}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-          </Field>
+          <PositionPicker value={positions} onChange={setPositions} />
 
           <Field label="주발">
             <View className="flex-row gap-2">
@@ -372,15 +362,17 @@ export default function SignupScreen() {
             )}
           </Pressable>
 
-          <Text className="text-[12px] text-suaza-ink-faint text-center leading-5">
-            가입 후 팀 합류와 승인은 웹에서 진행합니다.
-          </Text>
-
           <View className="h-8" />
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
+}
+
+/** 숫자만 받아 1987-01-26 꼴로 만든다. 하이픈은 직접 치지 않아도 된다. */
+function formatBirth(input: string): string {
+  const d = input.replace(/\D/g, "").slice(0, 8);
+  return [d.slice(0, 4), d.slice(4, 6), d.slice(6, 8)].filter(Boolean).join("-");
 }
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {

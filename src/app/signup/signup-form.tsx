@@ -3,7 +3,11 @@
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { checkEmailExists, signup } from "@/lib/auth/actions";
-import { isValidEmail, validatePassword } from "@/lib/auth/validation";
+import {
+  checkBirthDate,
+  isValidEmail,
+  validatePassword,
+} from "@/lib/auth/validation";
 import {
   FOOT_LABEL,
   POSITIONS,
@@ -11,8 +15,13 @@ import {
   POSITION_LABEL,
   PREFERRED_FEET,
 } from "@/lib/members/positions";
-import DatePicker from "../matches/new/date-picker";
 import Dropdown from "@/components/dot-dropdown";
+
+/** 숫자만 받아 1987-01-26 꼴로 만든다. 하이픈은 직접 치지 않아도 된다. */
+function formatBirth(input: string): string {
+  const d = input.replace(/\D/g, "").slice(0, 8);
+  return [d.slice(0, 4), d.slice(4, 6), d.slice(6, 8)].filter(Boolean).join("-");
+}
 
 export default function SignupForm({ intent }: { intent?: string }) {
   // 1=계정 정보, 2=프로필 입력. "다음"은 화면 전환만(계정 생성 X),
@@ -32,12 +41,12 @@ export default function SignupForm({ intent }: { intent?: string }) {
   const [emailChecking, startEmailCheck] = useTransition();
 
   // 2단계 (프로필)
-  const [jersey, setJersey] = useState("");
   const [birth, setBirth] = useState("");
   const [primary, setPrimary] = useState("");
   const [secondary, setSecondary] = useState("");
   const [foot, setFoot] = useState("");
   const [nickname, setNickname] = useState("");
+  const [region, setRegion] = useState("");
 
   const toggleAll = (checked: boolean) => {
     setTerms(checked);
@@ -46,8 +55,12 @@ export default function SignupForm({ intent }: { intent?: string }) {
 
   const handleEmailBlur = (e: React.FocusEvent<HTMLInputElement>) => {
     const v = e.currentTarget.value.trim();
-    if (!v || !isValidEmail(v)) {
+    if (!v) {
       setEmailError(null);
+      return;
+    }
+    if (!isValidEmail(v)) {
+      setEmailError("이메일 형식이 올바르지 않습니다. 예: name@example.com");
       return;
     }
     startEmailCheck(async () => {
@@ -64,9 +77,12 @@ export default function SignupForm({ intent }: { intent?: string }) {
   const pwCheck = validatePassword(password);
   const pwMatch = password.length > 0 && password === passwordConfirm;
   const emailFormatValid = isValidEmail(email);
+  // 8자리를 다 쳤을 때만 바로 알려 준다. 입력 도중에는 조용히 둔다.
+  const birthError = birth.length === 10 ? checkBirthDate(birth) : null;
 
   const step1Valid =
     name.trim().length > 0 &&
+    checkBirthDate(birth) === null &&
     emailFormatValid &&
     !emailError &&
     !emailChecking &&
@@ -75,11 +91,7 @@ export default function SignupForm({ intent }: { intent?: string }) {
     terms &&
     privacy;
 
-  const step2Valid =
-    jersey.trim().length > 0 &&
-    birth.trim().length > 0 &&
-    primary.length > 0 &&
-    foot.length > 0;
+  const step2Valid = primary.length > 0 && foot.length > 0;
 
   const inputBase =
     "peer w-full h-[52px] px-4 rounded-xl bg-white border text-[15px] text-suaza-ink placeholder:text-[#B0B0B5] focus:outline-none";
@@ -110,6 +122,54 @@ export default function SignupForm({ intent }: { intent?: string }) {
           </label>
         </div>
 
+        {/* 별명 (선택) */}
+        <div className="relative">
+          <input
+            id="nickname"
+            type="text"
+            name="nickname"
+            maxLength={6}
+            placeholder="최대 6자"
+            value={nickname}
+            onChange={(e) => setNickname(e.target.value)}
+            className={`${inputBase} border-[#E5E5EA] focus:border-[#15224A]`}
+          />
+          <label htmlFor="nickname" className={labelBase}>
+            별명 (선택)
+          </label>
+        </div>
+
+        {/* 생년월일 — 숫자만 치면 1987-01-26 꼴로 맞춰진다 */}
+        <div>
+          <div className="relative">
+            <input
+              id="birth_date"
+              type="text"
+              name="birth_date"
+              inputMode="numeric"
+              autoComplete="bday"
+              maxLength={10}
+              placeholder="숫자 8자리 (예: 19870126)"
+              value={birth}
+              aria-invalid={!!birthError}
+              onChange={(e) => setBirth(formatBirth(e.target.value))}
+              className={`${inputBase} ${
+                birthError
+                  ? "border-red-500 focus:border-red-500"
+                  : "border-[#E5E5EA] focus:border-[#15224A]"
+              }`}
+            />
+            <label htmlFor="birth_date" className={labelBase}>
+              생년월일
+            </label>
+          </div>
+          {birthError && (
+            <span className="mt-1.5 block text-xs text-red-600">
+              {birthError}
+            </span>
+          )}
+        </div>
+
         {/* 이메일 */}
         <div>
           <div className="relative">
@@ -136,6 +196,9 @@ export default function SignupForm({ intent }: { intent?: string }) {
               이메일
             </label>
           </div>
+          <span className="mt-1.5 block px-1 text-xs text-suaza-ink-faint">
+            로그인할 때 이 이메일을 아이디로 사용합니다
+          </span>
           {emailChecking && (
             <span className="mt-1.5 block text-xs text-suaza-ink-faint">
               확인 중...
@@ -285,40 +348,21 @@ export default function SignupForm({ intent }: { intent?: string }) {
 
       {/* ─────────── 2단계: 프로필 입력 ─────────── */}
       <div className={step === 2 ? "flex flex-col gap-5" : "hidden"}>
-        {/* 생년월일 */}
+        {/* 활동 지역 (선택) */}
         <div className="flex flex-col gap-1.5">
-          <label className={fieldLabel}>
-            생년월일 <span className="text-suaza-accent">*</span>
+          <label htmlFor="region" className={fieldLabel}>
+            활동 지역 <span className="text-suaza-ink-faint">(선택)</span>
           </label>
-          <DatePicker
-            value={birth}
-            onChange={setBirth}
-            placeholder="생년월일 선택"
-            defaultView="2000-01-01"
-            rounded="rounded-xl"
-            textSize="text-[15px]"
-            padding="px-4 py-3.5"
+          <input
+            id="region"
+            type="text"
+            name="region"
+            maxLength={30}
+            placeholder="예: 수원"
+            value={region}
+            onChange={(e) => setRegion(e.target.value)}
+            className={`${inputBase} border-[#E5E5EA] focus:border-[#15224A]`}
           />
-          <input type="hidden" name="birth_date" value={birth} />
-        </div>
-
-        {/* 등번호 */}
-        <div className="flex flex-col gap-1.5">
-          <label className={fieldLabel}>
-            등번호 <span className="text-suaza-accent">*</span>
-          </label>
-          <Dropdown
-            value={jersey || null}
-            onChange={(v) => setJersey(v ?? "")}
-            placeholder="선택"
-            textSize="text-[15px]"
-            padding="px-4 py-3.5"
-            options={Array.from({ length: 100 }, (_, i) => ({
-              value: String(i),
-              label: String(i),
-            }))}
-          />
-          <input type="hidden" name="jersey_number" value={jersey} />
         </div>
 
         {/* 포지션 */}
@@ -382,23 +426,6 @@ export default function SignupForm({ intent }: { intent?: string }) {
             }))}
           />
           <input type="hidden" name="preferred_foot" value={foot} />
-        </div>
-
-        {/* 별명 (선택) */}
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor="nickname" className={fieldLabel}>
-            별명 <span className="text-suaza-ink-faint">(선택)</span>
-          </label>
-          <input
-            id="nickname"
-            type="text"
-            name="nickname"
-            maxLength={6}
-            placeholder="최대 6자"
-            value={nickname}
-            onChange={(e) => setNickname(e.target.value)}
-            className={`${inputBase} border-[#E5E5EA] focus:border-[#15224A]`}
-          />
         </div>
 
         <div className="flex gap-2 mt-2">
