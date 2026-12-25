@@ -2,6 +2,10 @@
 
 # dependencies
 /node_modules
+# mobile(Expo) 은 react 브랜치에만 있어, 다른 브랜치에서도 남은 파일이 잡히지 않게 한다
+/mobile/node_modules
+/mobile/.expo/
+/mobile/expo-env.d.ts
 /.pnp
 .pnp.*
 .yarn/*
